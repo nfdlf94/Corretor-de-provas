@@ -3,18 +3,48 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
-<meta name="theme-color" content="#071324">
+<meta name="theme-color" content="#05070C">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icone-192.png">
 <title>Correção de Provas · Desbugando a Matemática</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script>try{var __t=localStorage.getItem("dbm_tema");if(__t==="claro"||__t==="escuro")document.documentElement.setAttribute("data-tema",__t);}catch(e){}</script>
 <style>
 :root{
-  --ink:#071324; --navy:#0E2145; --slate:#17294A; --line:#243B64;
-  --orange:#F97316; --amber:#FBBF24; --mint:#34D399; --coral:#FB5A5A; --sky:#60A5FA;
-  --paper:#F2F4F8; --mute:#7E93B8;
+  /* CLARO — branco com azul; a faixa de cima e a barra de baixo ficam pretas (mescle) */
+  --ink:#FFFFFF; --navy:#F2F5FB; --slate:#E4EAF6; --line:#D3DAE9;
+  --orange:#1D4ED8; --amber:#B45309; --mint:#1D4ED8; --coral:#D7263D; --sky:#2563EB;
+  --paper:#0A0E1A; --mute:#586377; --on-acc:#FFFFFF; --btn:#1D4ED8;
+  --acc-rgb:29,78,216; --ok-rgb:29,78,216; --bad-rgb:215,38,61; --warn-rgb:180,83,9;
+  --aviso-txt:#9F1239; --sombra:rgba(10,14,26,.18);
   --sans:'IBM Plex Sans',system-ui,sans-serif; --mono:'IBM Plex Mono',ui-monospace,monospace;
+  color-scheme:light;
+}
+/* ESCURO — quase preto, azul vivo, vermelho de alerta */
+@media (prefers-color-scheme:dark){
+  :root:not([data-tema="claro"]){
+    --ink:#05070C; --navy:#0D121D; --slate:#161E30; --line:#243049;
+    --orange:#4C8DFF; --amber:#E0A93B; --mint:#4C8DFF; --coral:#FF5468; --sky:#7FB0FF;
+    --paper:#F4F6FB; --mute:#93A0B8; --on-acc:#FFFFFF; --btn:#2F6BED;
+    --acc-rgb:76,141,255; --ok-rgb:76,141,255; --bad-rgb:255,84,104; --warn-rgb:224,169,59;
+    --aviso-txt:#FFB3BD; --sombra:rgba(0,0,0,.6); color-scheme:dark; }
+}
+:root[data-tema="escuro"]{
+  --ink:#05070C; --navy:#0D121D; --slate:#161E30; --line:#243049;
+  --orange:#4C8DFF; --amber:#E0A93B; --mint:#4C8DFF; --coral:#FF5468; --sky:#7FB0FF;
+  --paper:#F4F6FB; --mute:#93A0B8; --on-acc:#FFFFFF; --btn:#2F6BED;
+  --acc-rgb:76,141,255; --ok-rgb:76,141,255; --bad-rgb:255,84,104; --warn-rgb:224,169,59;
+  --aviso-txt:#FFB3BD; --sombra:rgba(0,0,0,.6); color-scheme:dark;
+}
+/* Faixa de contexto, barra de baixo, câmera e topo do início: sempre pretos,
+   em qualquer tema. É isso que faz o branco e o preto conviverem. */
+#barra,nav,#palco,#iniTopo{
+  color:#F4F6FB; --btn:#2F6BED;
+  --ink:#05070C; --navy:#0D121D; --slate:#161E30; --line:#243049;
+  --orange:#4C8DFF; --mint:#4C8DFF; --coral:#FF5468; --paper:#F4F6FB; --mute:#93A0B8;
+  --acc-rgb:76,141,255; --ok-rgb:76,141,255; --bad-rgb:255,84,104;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden}
@@ -35,13 +65,16 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--orange);outline-
 
 nav{display:flex;background:var(--navy);border-top:1px solid var(--line);
   padding-bottom:env(safe-area-inset-bottom);flex:0 0 auto}
-nav button{flex:1;padding:10px 2px 12px;display:flex;flex-direction:column;align-items:center;
-  gap:3px;color:var(--mute);font-size:9px;letter-spacing:.06em;text-transform:uppercase;
-  font-weight:600;border-top:2px solid transparent;margin-top:-1px;position:relative}
-nav button.on{color:var(--orange);border-top-color:var(--orange)}
+nav button{flex:1;padding:8px 2px 10px;display:flex;flex-direction:column;align-items:center;
+  gap:3px;color:var(--mute);font-size:10px;letter-spacing:.05em;text-transform:uppercase;
+  font-weight:600;position:relative}
+nav .ic{display:flex;align-items:center;justify-content:center;width:52px;height:28px;border-radius:14px;
+  transition:background-color .18s,color .18s}
+nav button.on{color:var(--paper)}
+nav button.on .ic{background:rgba(var(--acc-rgb),.22);color:var(--orange)}
 nav svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.7;
   stroke-linecap:round;stroke-linejoin:round}
-nav .pill{position:absolute;top:5px;left:56%;background:var(--orange);color:var(--ink);
+nav .pill{position:absolute;top:2px;left:calc(50% + 8px);background:var(--coral);color:#fff;
   font-family:var(--mono);font-size:9px;font-weight:700;min-width:15px;padding:0 4px;
   border-radius:8px;line-height:1.5}
 
@@ -50,25 +83,25 @@ nav .pill{position:absolute;top:5px;left:56%;background:var(--orange);color:var(
 #video{object-fit:cover}
 #faixa{position:absolute;top:0;left:0;right:0;
   padding:calc(10px + env(safe-area-inset-top)) 14px 22px;
-  background:linear-gradient(#071324f2,#07132400);display:flex;gap:11px;align-items:flex-start}
+  background:linear-gradient(rgba(5,7,12,.92),rgba(5,7,12,0));display:flex;gap:11px;align-items:flex-start}
 #faixa .dot{width:9px;height:9px;border-radius:50%;background:var(--amber);margin-top:6px;
   flex:0 0 auto;animation:pulso 1.6s infinite}
 @keyframes pulso{0%{box-shadow:0 0 0 0 #fbbf2466}70%{box-shadow:0 0 0 9px #fbbf2400}100%{box-shadow:0 0 0 0 #fbbf2400}}
 #faixa .t{font-weight:600;font-size:14.5px;line-height:1.3}
 #faixa .s{color:var(--mute);font-size:12px;font-family:var(--mono);margin-top:2px}
-#grade{position:absolute;right:11px;bottom:96px;background:#071324e0;border:1px solid var(--line);
+#grade{position:absolute;right:11px;bottom:96px;background:rgba(5,7,12,.88);border:1px solid var(--line);
   border-radius:13px;padding:9px 8px;backdrop-filter:blur(7px);display:grid;
   grid-template-columns:auto repeat(5,14px);gap:3px;font-family:var(--mono);font-size:9.5px;
   align-items:center}
 #grade .h{color:var(--mute);text-align:center;font-size:8.5px}
 #grade .q{color:var(--mute);font-size:9px;padding-right:3px;text-align:right}
-#grade i{width:14px;height:11px;border-radius:3px;background:#1b3055;display:block}
+#grade i{width:14px;height:11px;border-radius:3px;background:#26324d;display:block}
 #grade i.on{background:var(--orange)} #grade i.lk{background:var(--mint)}
 #rodape{position:absolute;left:0;right:0;bottom:0;padding:14px;
-  background:linear-gradient(#07132400,#071324f2 40%)}
+  background:linear-gradient(rgba(5,7,12,0),rgba(5,7,12,.92) 40%)}
 
 .btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:15px;
-  border-radius:13px;font-weight:600;font-size:15.5px;background:var(--orange);color:#231000;
+  border-radius:13px;font-weight:600;font-size:15.5px;background:var(--btn);color:var(--on-acc);
   transition:transform .1s}
 .btn:active{transform:scale(.98)}
 .btn.sec{background:var(--slate);color:var(--paper);border:1px solid var(--line)}
@@ -90,8 +123,8 @@ nav .pill{position:absolute;top:5px;left:56%;background:var(--orange);color:var(
 .qc .n{font-family:var(--mono);font-size:9.5px;color:var(--mute)}
 .qc .a{font-family:var(--mono);font-size:23px;font-weight:600;line-height:1.15}
 .qc .g{font-family:var(--mono);font-size:9.5px;color:var(--mute)}
-.qc.ok{border-color:#34d39955} .qc.ok .a{color:var(--mint)}
-.qc.no{border-color:#fb5a5a55} .qc.no .a{color:var(--coral)}
+.qc.ok{border-color:rgba(var(--ok-rgb),.35)} .qc.ok .a{color:var(--mint)}
+.qc.no{border-color:rgba(var(--bad-rgb),.35)} .qc.no .a{color:var(--coral)}
 .qc.vz .a{color:var(--mute)}
 
 .card{background:var(--navy);border:1px solid var(--line);border-radius:15px;padding:14px;
@@ -127,7 +160,7 @@ h2{font-size:20px;font-weight:600;margin:6px 0 3px}
 
 .vazio{text-align:center;padding:52px 22px;color:var(--mute)}
 .vazio b{display:block;color:var(--paper);font-size:16px;font-weight:600;margin-bottom:5px}
-.aviso{background:#f9731618;border:1px solid #f9731644;color:#FDBA74;border-radius:11px;
+.aviso{background:rgba(var(--bad-rgb),.08);border:1px solid rgba(var(--bad-rgb),.30);color:var(--aviso-txt);border-radius:11px;
   padding:10px 12px;font-size:12.5px;margin-bottom:11px}
 .diag{background:var(--navy);border:1px solid var(--line);border-left:3px solid var(--orange);
   border-radius:11px;padding:12px 13px;margin-bottom:9px;font-size:13px}
@@ -142,7 +175,24 @@ h2{font-size:20px;font-weight:600;margin:6px 0 3px}
 .opt .qn{font-family:var(--mono);font-size:11px;color:var(--mute);width:24px}
 .opt button{border:1px solid var(--line);background:var(--navy);border-radius:9px;padding:9px 0;
   font-family:var(--mono);font-size:13px;font-weight:600;color:var(--mute)}
-.opt button.sel{background:var(--orange);border-color:var(--orange);color:#231000}
+.opt button.sel{background:var(--btn);border-color:var(--btn);color:var(--on-acc)}
+/* v112 — acabamento: entrada suave das telas, toque com resposta, painel do dia,
+   estado vazio com ícone. Só aparência. */
+@keyframes telaEntra{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.view.on{animation:telaEntra .2s ease-out}
+#v-ler.on{animation:none}
+button{touch-action:manipulation}
+.item,.mini,.continua{transition:transform .12s,background-color .15s,border-color .15s}
+.item:active,.mini:active,.continua:active{transform:scale(.985)}
+.vazio::before{content:"";display:block;width:46px;height:46px;margin:0 auto 14px;border-radius:50%;
+  background:radial-gradient(circle,rgba(var(--acc-rgb),.55) 0 5px,transparent 6px),rgba(var(--acc-rgb),.10);
+  box-shadow:inset 0 0 0 2px rgba(var(--acc-rgb),.32)}
+.dia{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:0 0 14px}
+.dia div{background:var(--navy);border:1px solid var(--line);border-radius:13px;padding:10px 11px}
+.dia b{display:block;font-family:var(--mono);font-size:22px;font-weight:600;line-height:1.1}
+.dia span{display:block;color:var(--mute);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;font-weight:600;margin-top:3px}
+.dia .hoje b{color:var(--orange)}
+.dia .falta b{color:var(--coral)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 /* ── acréscimos da versão universal ───────────────────────────── */
 #barra{flex:0 0 auto;background:var(--navy);border-bottom:1px solid var(--line);
@@ -151,6 +201,10 @@ h2{font-size:20px;font-weight:600;margin:6px 0 3px}
 #barra .l1{font-size:13.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #barra .l2{color:var(--mute);font-size:10.5px;font-family:var(--mono);letter-spacing:.06em;
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:1px}
+.lnk{display:block;margin:10px auto 0;color:var(--mute);font-size:12px;font-weight:600;
+  text-decoration:underline;text-underline-offset:3px;padding:4px 8px}
+.migalha .migIni{margin-left:auto;display:inline-flex;align-items:center;gap:5px;color:var(--paper);
+  background:var(--slate);border:1px solid var(--line);border-radius:9px;padding:5px 10px}
 #barra .tr{background:var(--slate);border:1px solid var(--line);border-radius:9px;
   padding:7px 11px;font-size:11.5px;color:var(--paper);font-weight:600;flex:0 0 auto}
 #barra.off .l1{color:var(--mute);font-weight:500}
@@ -163,7 +217,7 @@ h2{font-size:20px;font-weight:600;margin:6px 0 3px}
 
 .item{display:flex;align-items:center;gap:11px;padding:12px 13px;background:var(--navy);
   border:1px solid var(--line);border-radius:12px;margin-bottom:7px;width:100%;text-align:left}
-.item.sel{border-color:var(--orange);background:#f973160f}
+.item.sel{border-color:var(--orange);background:rgba(var(--acc-rgb),.07)}
 .item .cor{flex:1;min-width:0}
 .item .t1{font-size:14.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .item .t2{color:var(--mute);font-size:11.5px;margin-top:1px;
@@ -171,8 +225,8 @@ h2{font-size:20px;font-weight:600;margin:6px 0 3px}
 .item .ch{color:var(--mute);font-size:19px;flex:0 0 auto}
 .item .tag{font-family:var(--mono);font-size:9.5px;letter-spacing:.07em;padding:3px 7px;
   border-radius:7px;background:var(--slate);color:var(--mute);flex:0 0 auto}
-.item .tag.ok{background:#34d39922;color:var(--mint)}
-.item .tag.par{background:#fbbf2422;color:var(--amber)}
+.item .tag.ok{background:rgba(var(--ok-rgb),.13);color:var(--mint)}
+.item .tag.par{background:rgba(var(--warn-rgb),.15);color:var(--amber)}
 
 .migalha{display:flex;align-items:center;gap:6px;color:var(--mute);font-size:11.5px;
   margin-bottom:12px;flex-wrap:wrap}
@@ -189,7 +243,92 @@ textarea{min-height:132px;resize:vertical;font-family:var(--mono);font-size:12.5
 .tag{display:inline-flex;align-items:center;font-family:var(--mono);font-size:10px;
   letter-spacing:.07em;padding:6px 10px;border-radius:8px;background:var(--slate);
   color:var(--mute);border:1px solid var(--line)}
-.tag.ok{background:#f9731622;color:var(--orange);border-color:#f9731655}
+.tag.ok{background:rgba(var(--acc-rgb),.13);color:var(--orange);border-color:rgba(var(--acc-rgb),.35)}
+
+
+/* ── Início: o menu que abre com o app ─────────────────────────── */
+#v-ini{padding:0 0 calc(20px + env(safe-area-inset-bottom))}
+#iniTopo{position:relative;overflow:hidden;background:var(--ink);color:var(--paper);
+  padding:calc(18px + env(safe-area-inset-top)) 16px 20px}
+#iniTopo:before{content:"∑  π  √  ∫  ≠  ∞";position:absolute;right:-8px;top:6px;font-size:46px;
+  line-height:1.1;color:rgba(var(--acc-rgb),.13);letter-spacing:.2em;width:70%;text-align:right;
+  pointer-events:none;font-family:var(--mono);font-weight:700}
+#iniTopo:after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;
+  background:linear-gradient(90deg,var(--orange) 0 78%,var(--coral) 78% 100%)}
+#iniTopo .k{font-family:var(--mono);font-size:10px;letter-spacing:.18em;text-transform:uppercase;
+  color:var(--mute);position:relative}
+#iniTopo h1{margin:6px 0 2px;font-size:25px;line-height:1.15;font-weight:700;letter-spacing:-.01em;position:relative}
+#iniTopo .s{color:var(--mute);font-size:12.5px;position:relative}
+#iniTopo .tema{position:absolute;right:14px;top:calc(14px + env(safe-area-inset-top));z-index:2;
+  border:1px solid var(--line);background:rgba(255,255,255,.04);border-radius:999px;
+  padding:6px 11px;font-size:10.5px;font-family:var(--mono);letter-spacing:.06em;color:var(--paper)}
+#iniBuscaBox{position:relative;margin-top:15px}
+#iniBusca{background:rgba(255,255,255,.07);border:1px solid var(--line);color:var(--paper);
+  border-radius:13px;padding:13px 14px 13px 40px;font-size:15px}
+#iniBusca::placeholder{color:var(--mute)}
+#iniBuscaBox svg{position:absolute;left:13px;top:50%;margin-top:-9px;width:18px;height:18px;
+  stroke:var(--mute);fill:none;stroke-width:2;stroke-linecap:round}
+#iniCorpo{padding:16px 14px 0}
+.ini-sec{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;
+  color:var(--mute);margin:20px 0 9px}
+.ini-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{display:flex;flex-direction:column;justify-content:space-between;min-height:112px;
+  padding:14px;border-radius:17px;text-align:left;border:1px solid transparent;
+  transition:transform .1s;position:relative;overflow:hidden}
+.tile:active{transform:scale(.97)}
+.tile svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:1.7;
+  stroke-linecap:round;stroke-linejoin:round}
+.tile b{display:block;font-size:16px;font-weight:700;margin-top:14px;letter-spacing:-.01em}
+.tile span{display:block;font-size:11.5px;opacity:.78;margin-top:2px;line-height:1.3}
+.tile.t-azul{background:#1D4ED8;color:#fff}
+.tile.t-noite{background:#05070C;color:#fff;border-color:#243049}
+.tile.t-branco{background:#fff;color:#0A0E1A;border-color:#D3DAE9}
+.tile.t-verm{background:#D7263D;color:#fff}
+.tile.pend:after{content:attr(data-n);position:absolute;top:11px;right:12px;background:#fff;
+  color:#D7263D;font-family:var(--mono);font-size:11px;font-weight:700;border-radius:9px;
+  padding:1px 7px}
+.ini-duo{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.mini{display:flex;align-items:center;gap:10px;padding:13px;border-radius:14px;
+  background:var(--navy);border:1px solid var(--line);text-align:left;font-weight:600;font-size:14px}
+.mini svg{width:20px;height:20px;stroke:var(--orange);fill:none;stroke-width:1.8;
+  stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
+.mini.on{border-color:var(--orange)}
+.continua{display:flex;align-items:center;gap:12px;padding:14px;border-radius:16px;
+  background:var(--navy);border:1px solid var(--line);border-left:4px solid var(--orange);
+  width:100%;text-align:left}
+.continua .t1{font-weight:700;font-size:15px}
+.continua .t2{color:var(--mute);font-size:12px;margin-top:2px}
+.continua .go{margin-left:auto;background:var(--btn);color:var(--on-acc);border-radius:10px;
+  padding:9px 13px;font-weight:700;font-size:13px;flex:0 0 auto}
+.achado .item .tag{font-size:9px}
+.achado .vz{color:var(--mute);text-align:center;padding:26px 10px;font-size:13px}
+
+
+/* ── avisos, confirmação e desfazer (no lugar das caixas do navegador) ── */
+#toasts{position:fixed;left:10px;right:10px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:9000;
+  display:flex;flex-direction:column;gap:8px;pointer-events:none;align-items:center}
+.toast{pointer-events:auto;width:100%;max-width:520px;background:#05070C;color:#F4F6FB;
+  border:1px solid #243049;border-left:4px solid #4C8DFF;border-radius:13px;padding:12px 14px;
+  font-size:13.5px;line-height:1.4;display:flex;align-items:center;gap:12px;
+  box-shadow:0 10px 30px rgba(0,0,0,.35);animation:toastEntra .22s ease-out}
+.toast.erro{border-left-color:#FF5468}
+.toast .tx{flex:1;min-width:0;white-space:pre-line}
+.toast button{flex:0 0 auto;color:#7FB0FF;font-weight:700;font-size:13px;padding:6px 4px;letter-spacing:.02em}
+.toast.sai{opacity:0;transform:translateY(8px);transition:opacity .2s,transform .2s}
+@keyframes toastEntra{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+#folhaFundo{position:fixed;inset:0;z-index:9500;background:rgba(0,0,0,.5);display:flex;
+  align-items:flex-end;justify-content:center;animation:fundoEntra .18s ease-out}
+#folha{width:100%;max-width:560px;background:var(--ink);color:var(--paper);border-radius:22px 22px 0 0;
+  padding:12px 18px calc(18px + env(safe-area-inset-bottom));max-height:86vh;overflow-y:auto;
+  border-top:1px solid var(--line);animation:folhaSobe .24s cubic-bezier(.2,.8,.2,1)}
+#folha .pega{width:42px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 14px}
+#folha h3{margin:0 0 8px;font-size:17px;font-weight:700;line-height:1.3}
+#folha p{margin:0 0 9px;color:var(--mute);font-size:14px;line-height:1.5;white-space:pre-line}
+#folha .bt{display:flex;gap:10px;margin-top:16px}
+#folha .bt button{flex:1}
+.btn.perigo{background:#D7263D;color:#fff}
+@keyframes folhaSobe{from{transform:translateY(40px);opacity:.6}to{transform:none;opacity:1}}
+@keyframes fundoEntra{from{opacity:0}to{opacity:1}}
 
 /* assistente de configuração inicial */
 .passos{display:flex;gap:5px;margin:2px 0 15px}
@@ -198,7 +337,7 @@ textarea{min-height:132px;resize:vertical;font-family:var(--mono);font-size:12.5
 .esco{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:4px}
 .esco button{padding:14px 11px;border:1px solid var(--line);background:var(--navy);
   border-radius:12px;text-align:left}
-.esco button.sel{border-color:var(--orange);background:#f973160f}
+.esco button.sel{border-color:var(--orange);background:rgba(var(--acc-rgb),.07)}
 .esco .t{font-size:14.5px;font-weight:600}
 .esco .s{color:var(--mute);font-size:11px;margin-top:2px;line-height:1.35}
 .cont{display:flex;align-items:center;gap:10px;margin-top:4px}
@@ -230,7 +369,23 @@ textarea{min-height:132px;resize:vertical;font-family:var(--mono);font-size:12.5
 <div id="views">
 
 <!-- ══════════ TURMAS / PROVAS ══════════ -->
-<section id="v-casa" class="view on">
+<!-- ══════════ INÍCIO ══════════ -->
+<section id="v-ini" class="view on">
+  <div id="iniTopo">
+    <button class="tema" id="iniTema" aria-label="Trocar tema"></button>
+    <div class="k">Desbugando a Matemática</div>
+    <h1 id="iniOla">Olá</h1>
+    <div class="s" id="iniSub"></div>
+    <div id="iniBuscaBox">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="iniBusca" type="search" placeholder="Buscar turma, prova ou função…"
+        autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+    </div>
+  </div>
+  <div id="iniCorpo"></div>
+</section>
+
+<section id="v-casa" class="view">
   <div id="casaCorpo"></div>
 </section>
 
@@ -249,6 +404,7 @@ textarea{min-height:132px;resize:vertical;font-family:var(--mono);font-size:12.5
       <div class="linha" id="acoes2" style="margin-top:9px;display:none">
         <button class="btn gho" id="bFoto">Usar foto</button>
         <button class="btn gho" id="bParar">Parar</button></div>
+      <button class="lnk" id="bIrManual" type="button">Sem câmera? Corrigir manualmente</button>
       <input type="file" id="arq" accept="image/*" hidden>
     </div>
   </div>
@@ -282,6 +438,7 @@ textarea{min-height:132px;resize:vertical;font-family:var(--mono);font-size:12.5
   <div class="linha" style="margin-top:18px" id="resAcoes" hidden>
     <button class="btn sec" id="bCsv">Baixar CSV</button>
     <button class="btn gho" id="bZerar">Apagar notas</button></div>
+  <button class="btn" id="bPdfNotas" style="margin-top:9px" hidden>Baixar PDF das notas</button>
 </section>
 
 <!-- ══════════ DESEMPENHO ══════════ -->
@@ -298,12 +455,11 @@ textarea{min-height:132px;resize:vertical;font-family:var(--mono);font-size:12.5
 </section>
 
 </div>
-<nav>
-  <button data-v="casa" class="on"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/></svg>Turmas</button>
-  <button data-v="ler"><svg viewBox="0 0 24 24"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M7 12h10"/></svg>Ler</button>
-  <button data-v="man"><svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>Manual</button>
-  <button data-v="res"><svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Notas<span class="pill" id="pill" hidden>0</span></button>
-  <button data-v="des"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Análise</button>
+<nav aria-label="Navegação principal">
+  <button data-v="ini" class="on"><span class="ic"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg></span>Início</button>
+  <button data-v="casa"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><path d="M16 5.3a3.2 3.2 0 0 1 0 5.9M18 14.8c1.8.7 3 2.3 3 5.2"/></svg></span>Turmas</button>
+  <button data-v="ler"><span class="ic"><svg viewBox="0 0 24 24"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M7 12h10"/></svg></span>Ler</button>
+  <button data-v="res"><span class="ic"><svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span>Notas<span class="pill" id="pill" hidden>0</span></button>
 </nav></div>
 
 <script src="jsqr.js"></script>
@@ -315,6 +471,7 @@ textarea{min-height:132px;resize:vertical;font-family:var(--mono);font-size:12.5
 <script src="fonte.js"></script>
 <script src="gerador.js"></script>
 <script src="planilha.js"></script>
+<script src="notas-pdf.js"></script>
 <script src="saepe-oficial.js"></script>
 <script src="mammoth.browser.min.js"></script>
 <script src="pdf.min.js"></script>
@@ -580,7 +737,8 @@ function lerQR(src,quad){
 const guarda=(()=>{ let mem={},ok=false;
   try{localStorage.setItem("_t","1");localStorage.removeItem("_t");ok=true;}catch(e){}
   return {ler:k=>{try{return ok?localStorage.getItem(k):mem[k];}catch(e){return mem[k];}},
-          esc:(k,v)=>{try{ok?localStorage.setItem(k,v):(mem[k]=v);}catch(e){mem[k]=v;}}};})();
+          esc:(k,v)=>{try{ok?localStorage.setItem(k,v):(mem[k]=v);}catch(e){mem[k]=v;}},
+          rem:k=>{try{ if(ok) localStorage.removeItem(k); }catch(e){} delete mem[k];}};})();
 
 /* A versão do app, em texto, na própria página.
 
@@ -591,7 +749,7 @@ const guarda=(()=>{ let mem={},ok=false;
    morre aqui.
 
    TEM DE CASAR com o VERSAO do sw.js. */
-const VERSAO_APP="v106";
+const VERSAO_APP="v114";
 
 const $=s=>document.querySelector(s);
 /* `esc` também resolve as marcas de expoente e índice: nas telas elas
@@ -877,6 +1035,12 @@ function faixaSemSalvar(mostrar){
   }
 }
 function salvar(){
+  const ok=salvarBruto();
+  try{ if(ok) agendarCopia(); else copiaDeEmergencia(); }catch(e){}
+  return ok;
+}
+function salvarBruto(){
+  try{ compactarFiguras(); }catch(e){}      // figura crua (ex.: vinda de uma cópia) vai para o banco de imagens
   let txt=JSON.stringify(E);
   try{ localStorage.setItem("dbm_omr_v8",txt); faixaSemSalvar(false); return true; }
   catch(e){
@@ -2263,7 +2427,24 @@ function temNotas(t,a){ return E.res.some(r=>r.turma===t.id && r.numero===a.nume
 const nomePeriodo=(t,n)=>n+"º "+(calendario(t).tipo==="trimestre"?"Trimestre":"Bimestre");
 const nomeCalendario=t=>calendario(t).tipo==="trimestre"?"Trimestral":"Bimestral";
 const periodosDe=t=>Array.from({length:calendario(t).qtd},(_,i)=>i+1);
-const provasDoPeriodo=(tid,n,did)=>provasDe(tid,did).filter(p=>(p.periodo||1)===n);
+/* A recuperação anual final (`p.final`) é do ANO, não de um período: ela
+   guarda o último período só para continuar válida no calendário, mas nunca
+   entra na média de nenhum bimestre/trimestre. */
+const provasDoPeriodo=(tid,n,did)=>provasDe(tid,did).filter(p=>!p.final && (p.periodo||1)===n);
+const finaisDe=(tid,did)=>provasDe(tid,did).filter(p=>p.final);
+const rotuloPeriodoProva=(t,p)=>p&&p.final?"Recuperação anual final":nomePeriodo(t,(p&&p.periodo)||1);
+/* média do ano de cada estudante na disciplina: média das médias dos
+   períodos que já têm nota. Serve para sugerir quem vai à recuperação. */
+function mediasAnuaisDe(t,did){
+  const por={};
+  periodosDe(t).forEach(n=>{
+    fechamentoDe(t,did,n).linhas.forEach(L=>{
+      if(L.media!=null) (por[L.aluno.numero]=por[L.aluno.numero]||[]).push(L.media); });
+  });
+  const out={};
+  Object.keys(por).forEach(k=>out[k]=por[k].reduce((a,v)=>a+v,0)/por[k].length);
+  return out;
+}
 
 /* ── gabarito individual, a partir do canônico + turma/número ─────
    `ordemDe()` tem de devolver exatamente o que o gerador imprimiu: no
@@ -2463,9 +2644,33 @@ function registrar(d){
     origem:d.origem,t:Date.now(),regra:REGRA_GABARITO};
   reg.nota=notaFinal(p,reg);
   const k=chave(reg), i=E.res.findIndex(x=>chave(x)===k);
+  const faltavaAntes=!todosCorrigidos(p);
   if(i>=0) E.res[i]=reg; else E.res.push(reg);
   salvar(); pintarResultados(); pintarDesempenho();
+  if(faltavaAntes && todosCorrigidos(p)) avisarFimDaCorrecao(p);
   return reg;
+}
+/* Quem faz a prova já tem cartão corrigido? (vale para a turma inteira ou
+   só para os convocados da recuperação). Caderno de simulado tem a sua
+   própria área de resultados e fica de fora. */
+function todosCorrigidos(p){
+  try{
+    const t=p&&!ehCaderno(p)?turmaDe(p.turma):null; if(!t) return false;
+    const quem=alunosDaProva(t,p); if(!quem.length) return false;
+    const feitos=resDa(p.id);
+    return quem.every(a=>feitos.some(r=>r.numero===a.numero));
+  }catch(e){ return false; }
+}
+/* O último cartão entrou: o PDF das notas é oferecido na hora. Só um aviso
+   que some sozinho — não interrompe a leitura do cartão seguinte. */
+function avisarFimDaCorrecao(p){
+  try{
+    if(typeof avisoFlutuante!=="function") return;
+    const a=avisoFlutuante('<b>Todos os cartões corrigidos</b>'+esc(p.titulo||p.codigo)+
+      ' está completa. <button class="btn" id="fimPdf" style="margin-top:9px;padding:9px">'+
+      'Baixar PDF das notas</button>',"diag",25);
+    a.querySelector("#fimPdf").onclick=()=>{ pdfNotasDaProva(p); a.remove(); };
+  }catch(e){ console.warn("aviso de fim da correção",e); }
 }
 const pct=(a,b)=>b?Math.round(100*a/b):0;
 const pontosObj=p=>(p&&p.pontosObj!=null)?p.pontosObj:10;
@@ -2482,9 +2687,60 @@ const notaMaxima=p=>pontosObj(p)+pontosDisc(p);
    ═══════════════════════════════════════════════════════════════════ */
 let casaNivel="turmas", casaTurma=null, casaDisc=null, casaForm=null, casaEscola=null;
 
+/* v113 — em qualquer tela dá para voltar ao Início: botão fixo na faixa de cima
+   (aba Início da barra de baixo) e atalho "Início" ao lado de cada "‹ voltar" das telas de Turmas. */
+/* v114 — "voltar" do celular (gesto da borda no iPhone, botão voltar no Android)
+   volta à tela anterior do app em vez de sair dele. Cada tela vira uma entrada do
+   histórico; o "‹ voltar" do próprio app que desfaz um passo também desfaz a entrada. */
+let pilhaPassos=[], ignorarPop=false, restaurandoPasso=false;
+function passoAtual(){
+  const v=document.querySelector(".view.on");
+  return {v:v?v.id.slice(2):"ini", n:casaNivel, e:casaEscola, t:casaTurma, d:casaDisc, p:casaProva,
+          vi:!!viaIni, nn:JSON.parse(JSON.stringify(notaNav||{}))};
+}
+function registrarPasso(){
+  if(restaurandoPasso || !window.history || !history.pushState) return;
+  try{
+    const s=passoAtual(), K=x=>JSON.stringify(x);
+    if(!pilhaPassos.length){ pilhaPassos=[s]; history.replaceState({i:0,s},""); return; }
+    const n=pilhaPassos.length;
+    if(K(pilhaPassos[n-1])===K(s)){ history.replaceState({i:n-1,s},""); return; }
+    if(n>1 && K(pilhaPassos[n-2])===K(s)){                       // é um "voltar" feito pelo próprio app
+      pilhaPassos.pop(); ignorarPop=true; setTimeout(()=>{ ignorarPop=false; },500); history.back(); return; }
+    pilhaPassos.push(s); history.pushState({i:n,s},"");
+  }catch(e){}
+}
+function restaurarPasso(s){
+  restaurandoPasso=true;
+  try{
+    casaNivel=s.n; casaEscola=s.e; casaTurma=s.t; casaDisc=s.d; casaProva=s.p; viaIni=!!s.vi;
+    if(s.nn) notaNav=s.nn;
+    irPara(s.v);
+  }finally{ restaurandoPasso=false; }
+}
+window.addEventListener("popstate",ev=>{
+  if(ignorarPop){ ignorarPop=false; return; }
+  const f=document.getElementById("folhaFundo");
+  const st=ev.state;
+  if(f){                                    // voltar com um aviso aberto: fecha o aviso e fica onde estava
+    f.click();
+    try{ if(pilhaPassos.length){ const n=pilhaPassos.length-1; history.pushState({i:n,s:pilhaPassos[n]},""); } }catch(e){}
+    return; }
+  if(!st||!st.s) return;
+  pilhaPassos=pilhaPassos.slice(0,st.i); pilhaPassos[st.i]=st.s;
+  restaurarPasso(st.s);
+});
+function irParaInicio(){ viaIni=false; casaProva=null; irPara("ini"); }
+function migalhaInicio(box){
+  try{ box.querySelectorAll(".migalha").forEach(m=>{
+    if(m.querySelector(".migIni")) return;
+    const b=document.createElement("button"); b.type="button"; b.className="migIni";
+    b.setAttribute("aria-label","Voltar ao início"); b.textContent="⌂ Início";
+    b.onclick=irParaInicio; m.appendChild(b); }); }catch(e){}
+}
 function montarCasa(){
   const box=$("#casaCorpo");
-  try{ return montarCasaInterno(box); }
+  try{ const r=montarCasaInterno(box); migalhaInicio(box); registrarPasso(); return r; }
   catch(err){
     console.error("tela falhou:",err);
     casaNivel="turmas"; casaProva=null; casaTurma=null; casaDisc=null; substituindo=null;
@@ -2519,6 +2775,7 @@ function montarCasaInterno(box){
   if(casaNivel==="questoes") return telaQuestoes(box);
   if(casaNivel==="ler")      return telaLerArquivo(box);
   if(casaNivel==="config")   return telaConfig(box);
+  if(casaNivel==="encerrar") return telaEncerrarAno(box);
   if(casaNivel==="figuras")  return telaFiguras(box);
   if(casaNivel==="disc")     return telaDiscursivas(box);
   if(casaNivel==="recup")    return telaRecuperacao(box);
@@ -2855,8 +3112,8 @@ function telaEscola(box){
     E.turmas.push(t); salvar(); casaTurma=t.id; casaNivel="turma"; montarCasa(); };
   $("#eArq").onclick=()=>{
     e.ativa=!viva(e); salvar(); montarCasa(); };
-  if($("#eDel")) $("#eDel").onclick=()=>{
-    if(!confirm("Excluir a escola "+e.nome+"? Ela não tem nenhuma turma.")) return;
+  if($("#eDel")) $("#eDel").onclick=async ()=>{
+    if(!(_cr=confirma("Excluir a escola "+e.nome+"? Ela não tem nenhuma turma."),_cr&&_cr.then?await _cr:_cr)) return;
     E.escolas=E.escolas.filter(x=>x.id!==e.id); salvar();
     casaNivel="cadastro"; montarCasa(); };
   box.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{
@@ -2915,19 +3172,19 @@ function telaTurma(box){
     const tipo=b.dataset.tipo;
     t.periodo={tipo,qtd:QTD_PADRAO[tipo]};
     salvar(); montarCasa(); });
-  $("#tQtd").onchange=()=>{
+  $("#tQtd").onchange=async ()=>{
     sinc();
     const qtd=parseInt($("#tQtd").value,10)||QTD_PADRAO[cal.tipo];
     const fora=provasDaTurma(t.id).filter(p=>(p.periodo||1)>qtd).length;
-    if(fora && !confirm(fora+" prova(s) estão em períodos que deixam de existir.\n\n"+
-      "Elas não serão apagadas: passam a aparecer como “Fora do calendário”.\n\nContinuar?")){
+    if(fora && !(_cr=confirma(fora+" prova(s) estão em períodos que deixam de existir.\n\n"+
+      "Elas não serão apagadas: passam a aparecer como “Fora do calendário”.\n\nContinuar?"),_cr&&_cr.then?await _cr:_cr)){
       $("#tQtd").value=cal.qtd; return; }
     t.periodo={tipo:cal.tipo,qtd}; salvar(); montarCasa(); };
   box.querySelectorAll("[data-dtog]").forEach(b=>b.onclick=()=>{
     sinc(); const d=ds[+b.dataset.dtog]; d.ativa=!viva(d); salvar(); montarCasa(); });
-  box.querySelectorAll("[data-ddel]").forEach(b=>b.onclick=()=>{
+  box.querySelectorAll("[data-ddel]").forEach(b=>b.onclick=async ()=>{
     sinc(); const d=ds[+b.dataset.ddel];
-    if(!confirm("Excluir a disciplina "+d.nome+"? Ela não tem nenhuma prova.")) return;
+    if(!(_cr=confirma("Excluir a disciplina "+d.nome+"? Ela não tem nenhuma prova."),_cr&&_cr.then?await _cr:_cr)) return;
     t.disciplinas=ds.filter(x=>x.id!==d.id); salvar(); montarCasa(); });
   $("#tAddD").onclick=()=>{
     sinc();
@@ -2947,8 +3204,8 @@ function telaTurma(box){
     salvar(); refletirBarra(); pintarResultados(); pintarDesempenho();
     casaEscola=t.escola; casaNivel=voltaPara.turma; montarCasa(); };
   $("#tArq").onclick=()=>{ sinc(); t.ativa=!viva(t); salvar(); montarCasa(); };
-  if($("#tDel")) $("#tDel").onclick=()=>{
-    if(!confirm("Excluir a turma "+t.nome+"? Ela não tem estudantes nem provas.")) return;
+  if($("#tDel")) $("#tDel").onclick=async ()=>{
+    if(!(_cr=confirma("Excluir a turma "+t.nome+"? Ela não tem estudantes nem provas."),_cr&&_cr.then?await _cr:_cr)) return;
     E.turmas=E.turmas.filter(x=>x.id!==t.id); salvar();
     casaEscola=t.escola; casaNivel="escola"; montarCasa(); };
 }
@@ -3581,7 +3838,8 @@ function entregarLeitura(texto,p,no){
     pd:velha?pontosDisc(velha):(antes.pd!=null?antes.pd:0),
     per:velha?(velha.periodo||1):(antes.per||ultimoPeriodo),
     vindoDeArquivo:true, substitui:substituindo||null,
-    recuperacao:antes.recuperacao||null, recuperacaoDe:antes.recuperacaoDe||null};
+    recuperacao:antes.recuperacao||null, recuperacaoDe:antes.recuperacaoDe||null,
+    final:!!antes.final};
   iaTextoPara="novo";
   casaNivel="nova"; montarCasa();
 }
@@ -3666,9 +3924,10 @@ function telaRecuperacao(box){
   const marcado=a=>!marcados||marcados.indexOf(String(a.numero))>=0;
   const quantos=marcados?marcados.length:todos.length;
   const travado=temResultados(p);
+  const final=ehFinal(p);
 
   box.innerHTML=`
-    <div class="tit">Estudantes em recuperação</div>
+    <div class="tit">${final?"Estudantes da recuperação anual final":"Estudantes em recuperação"}</div>
     <div class="sub">${esc(p.titulo||p.codigo)} · ${esc(t.nome)}</div>
     ${travado?`<div class="aviso" style="margin-top:12px">
       Esta prova já tem cartão corrigido. Mudar quem faz a prova agora não
@@ -3681,7 +3940,7 @@ function telaRecuperacao(box){
       considerar só esses estudantes.</p>
     <div class="linha" style="margin-top:12px">
       <button class="btn sec" id="rTodos">Marcar todos</button>
-      <button class="btn gho" id="rNinguem">Voltar à turma inteira</button></div>
+      ${final?"":`<button class="btn gho" id="rNinguem">Voltar à turma inteira</button>`}</div>
     <div style="margin-top:14px">${
       todos.length?todos.map(a=>`<label class="aluno" style="cursor:pointer">
         <input type="checkbox" data-rec="${esc(a.numero)}" ${marcado(a)?"checked":""}
@@ -3695,7 +3954,7 @@ function telaRecuperacao(box){
         <div class="l">${marcados?"em recuperação":"turma inteira"}</div></div>
       <div><div class="v">${todos.length}</div><div class="l">na turma</div></div></div>
     <button class="btn" id="rSalvar" style="margin-top:16px">Salvar</button>
-    ${travado?`<div class="rot" style="margin-top:18px">Ou crie uma prova nova</div>
+    ${travado&&!final?`<div class="rot" style="margin-top:18px">Ou crie uma prova nova</div>
       <p class="hint" style="margin:0 0 8px">Restringir ESTA prova muda a prova que
         já foi aplicada. Se a recuperação tem outras questões — que é o normal —,
         crie uma prova separada para ela: os cadernos e as notas da original
@@ -3708,7 +3967,7 @@ function telaRecuperacao(box){
     $("#rConta").textContent=n; };
   caixas().forEach(c=>c.onchange=recontar);
   $("#rTodos").onclick=()=>{ caixas().forEach(c=>c.checked=true); recontar(); };
-  $("#rNinguem").onclick=()=>{
+  if($("#rNinguem")) $("#rNinguem").onclick=()=>{
     delete p.recuperacao; salvar(); casaNivel="prova"; montarCasa(); };
   if($("#rNova")) $("#rNova").onclick=()=>{
     /* Uma prova de recuperação é uma prova NOVA que já nasce restrita aos
@@ -3731,7 +3990,11 @@ function telaRecuperacao(box){
     /* marcar a turma inteira é o mesmo que não ter recuperação: guardar a
        lista completa faria a prova "esquecer" quem entrasse na turma
        depois */
-    if(escolhidos.length===todos.length) delete p.recuperacao;
+    if(final){
+      if(!escolhidos.length){ alert("Marque pelo menos um estudante."); return; }
+      p.recuperacao=escolhidos;       // a final guarda sempre a lista de convocados
+    }
+    else if(escolhidos.length===todos.length) delete p.recuperacao;
     else p.recuperacao=escolhidos;
     salvar(); casaNivel="prova"; montarCasa();
   };
@@ -3843,7 +4106,7 @@ function telaDiscursivas(box){
       e quantas linhas de resposta imprimir.</p>`;
   $("#txD").value=discursivasParaTexto(p.discursivas);
   $("#mVolta").onclick=()=>{casaNivel="prova";montarCasa();};
-  $("#bZeraD").onclick=()=>{ if(!confirm("Remover todas as discursivas?")) return;
+  $("#bZeraD").onclick=async ()=>{ if(!(_cr=confirma("Remover todas as discursivas?"),_cr&&_cr.then?await _cr:_cr)) return;
     p.discursivas=[]; salvar(); casaNivel="prova"; montarCasa(); };
   $("#bSalvaD").onclick=()=>{
     const ds=lerDiscursivas($("#txD").value);
@@ -3873,7 +4136,7 @@ function telaEditar(box){
     <label>Código</label><input id="eCod" class="mono" value="${esc(p.codigo)}">
     <label>Título</label><input id="eTit" value="${esc(p.titulo||"")}">
     <label>Período</label>
-    <select id="ePer">${periodosDe(t).map(k=>
+    <select id="ePer"${p.final?" disabled":""}>${periodosDe(t).map(k=>
       `<option value="${k}"${(p.periodo||1)===k?" selected":""}>${esc(nomePeriodo(t,k))}</option>`).join("")}</select>
     <label>Gabarito canônico — ${p.nq} letras</label>
     <input id="eGab" class="mono" value="${esc(p.gabC)}">
@@ -3891,7 +4154,7 @@ function telaEditar(box){
     <button class="btn" id="eSalvar" style="margin-top:16px">Salvar alterações</button>
     <div id="eAviso"></div>`;
   $("#mVolta").onclick=()=>{casaNivel="prova";montarCasa();};
-  $("#eSalvar").onclick=()=>{
+  $("#eSalvar").onclick=async ()=>{
     const nq=Math.max(5,Math.min(MAX_Q,parseInt($("#eNq").value,10)||p.nq));
     const no=parseInt($("#eNo").value,10)||p.no;
     const lim=LETRAS_ATE(no);
@@ -3901,8 +4164,8 @@ function telaEditar(box){
       $("#eAviso").innerHTML=`<div class="aviso" style="margin-top:10px">O gabarito precisa ter
         ${nq} letras — está com ${gab.length}.</div>`; return; }
     if(mudouEstrutura && n){
-      if(!confirm("Mudar de "+p.nq+"x"+p.no+" para "+nq+"x"+no+" invalida os cartões já impressos "+
-        "e apaga as "+n+" correções desta prova.\n\nContinuar?")) return;
+      if(!(_cr=confirma("Mudar de "+p.nq+"x"+p.no+" para "+nq+"x"+no+" invalida os cartões já impressos "+
+        "e apaga as "+n+" correções desta prova.\n\nContinuar?"),_cr&&_cr.then?await _cr:_cr)) return;
       E.res=E.res.filter(r=>r.prova!==p.id);
     }
     const gabAntigo=p.gabC;
@@ -3972,12 +4235,14 @@ function telaFechamento(box){
       <div><div class="v">${linhas.filter(L=>L.faltam).length}</div><div class="l">Com pendência</div></div>
     </div>`;
   }
-  h+='<button class="btn sec" id="bCsvFech" style="margin-top:16px">Baixar CSV do fechamento</button>';
+  h+='<div class="duo" style="margin-top:16px"><button class="btn" id="bPdfFech">Baixar PDF do fechamento</button>'+
+    '<button class="btn sec" id="bCsvFech">Baixar CSV</button></div>';
   h+='<p class="hint">Cada prova entra na média convertida para a escala de 0 a 10, mesmo que valha pontuação diferente. Provas sem correção não contam.</p>';
   box.innerHTML=h;
   $("#mVolta").onclick=()=>{casaNivel="provas";montarCasa();};
   box.querySelectorAll("[data-per]").forEach(b=>b.onclick=()=>{
     casaPeriodo=+b.dataset.per; telaFechamento(box); });
+  $("#bPdfFech").onclick=()=>pdfNotasDoPeriodo(t,casaDisc,casaPeriodo);
   $("#bCsvFech").onclick=()=>{
     const e=escolaDe(t.escola)||{curto:""};
     const cab=["escola","turma","disciplina","periodo","numero","aluno",
@@ -4070,7 +4335,358 @@ function montarBackup(){
       :"Nenhuma cópia baixada até agora."}</div>`;
 }
 
-function baixarBackup(){
+
+/* ═══════════════════════════════════════════════════════════════════
+   ARMAZENAMENTO — quanto o app ocupa, e proteção contra limpeza
+   O estado (notas, provas) vive no localStorage (~5 MB); as figuras, no
+   banco de imagens (IndexedDB), que não tem esse teto. Aqui o professor vê
+   os dois números e pode soltar as figuras que nenhuma prova usa mais.
+   ═══════════════════════════════════════════════════════════════════ */
+const LIMITE_ESTADO_KB=5000;
+function refsEmUso(){
+  const usadas=new Set();
+  const ver=q=>{ const im=q&&q.imagem; if(im&&im.ref) usadas.add(im.ref); };
+  (E.provas||[]).forEach(p=>(p.questoes||[]).forEach(ver));
+  (E.simulados||[]).forEach(sm=>{ const rs=sm.reserva||{};
+    Object.keys(rs).forEach(c=>(rs[c]||[]).forEach(it=>ver(it&&it.questao))); });
+  return usadas;
+}
+function figurasSemUso(){
+  const usadas=refsEmUso(), out=[];
+  FIGS.forEach((v,k)=>{ if(!usadas.has(k)) out.push(k); });
+  return out;
+}
+function liberarFigurasSemUso(){
+  const lista=figurasSemUso(); let bytes=0;
+  lista.forEach(k=>{ bytes+=String(FIGS.get(k)||"").length; FIGS.delete(k); });
+  return abrirBD().then(db=>{
+    if(db&&lista.length){
+      try{ const os=db.transaction("figs","readwrite").objectStore("figs");
+        lista.forEach(k=>os.delete(k)); }catch(e){} }
+    return {n:lista.length,kb:Math.round(bytes/1024)};
+  });
+}
+async function pedirArmazenamentoPersistente(){
+  try{
+    if(!(navigator.storage&&navigator.storage.persist)) return null;
+    if(navigator.storage.persisted && await navigator.storage.persisted()) return true;
+    return await navigator.storage.persist();
+  }catch(e){ return null; }
+}
+async function medirArmazenamento(){
+  const m={estadoKB:Math.round(espacoUsado()/1024), figs:FIGS.size, figsKB:0, orfas:0, persistente:null, usadoMB:null, cotaMB:null};
+  FIGS.forEach(v=>{ m.figsKB+=String(v||"").length; });
+  m.figsKB=Math.round(m.figsKB/1024);
+  m.orfas=figurasSemUso().length;
+  try{
+    if(navigator.storage&&navigator.storage.persisted) m.persistente=await navigator.storage.persisted();
+    if(navigator.storage&&navigator.storage.estimate){
+      const e=await navigator.storage.estimate();
+      if(e&&e.quota){ m.usadoMB=Math.round((e.usage||0)/1048576*10)/10; m.cotaMB=Math.round(e.quota/1048576); }
+    }
+  }catch(e){}
+  return m;
+}
+async function montarArmazenamento(){
+  const c=$("#armEstado"); if(!c) return;
+  const m=await medirArmazenamento();
+  if(!$("#armEstado")) return;
+  const pct=Math.min(100,Math.round(100*m.estadoKB/LIMITE_ESTADO_KB));
+  const cor=pct>=80?"var(--coral)":"var(--orange)";
+  c.innerHTML=`<div class="diag"><b>Notas e provas</b>
+    <div style="height:10px;border-radius:6px;background:var(--slate);overflow:hidden;margin:6px 0 6px">
+      <div style="height:100%;width:${Math.max(2,pct)}%;background:${cor}"></div></div>
+    ${m.estadoKB.toLocaleString("pt-BR")} KB de cerca de ${LIMITE_ESTADO_KB.toLocaleString("pt-BR")} KB (${pct}%)
+    ${pct>=80?'<br><b style="display:inline;color:var(--coral);text-transform:none;letter-spacing:0;font-size:inherit">Está ficando cheio.</b> Baixe uma cópia e exclua provas antigas já corrigidas.':
+      '<br><span style="color:var(--mute)">Sobra bastante espaço.</span>'}
+    <div style="margin-top:9px"><b>Figuras das questões</b>
+    ${m.figs} figura${m.figs===1?"":"s"} · ${m.figsKB.toLocaleString("pt-BR")} KB, guardadas à parte (não pesam no espaço acima).</div>
+    ${m.usadoMB!=null?`<div style="margin-top:9px"><b>Espaço total do navegador</b>
+      ${m.usadoMB} MB usados de ${m.cotaMB.toLocaleString("pt-BR")} MB</div>`:""}
+    <div style="margin-top:9px"><b>Proteção contra limpeza automática</b>
+    ${m.persistente===true?"Ativa — o aparelho não apaga os dados do app sozinho."
+      :(m.persistente===false?"Não ativa. Com pouco espaço no celular, o sistema pode apagar dados do navegador. Mantenha o app na tela de início e baixe cópias de vez em quando."
+      :"Não informada por este navegador.")}</div></div>
+    ${m.orfas?`<button class="btn sec" id="armLimpar" style="margin-top:9px">Liberar ${m.orfas} figura${m.orfas===1?"":"s"} sem uso</button>
+      <p class="hint">São imagens que nenhuma prova ou simulado usa mais. Nenhuma nota é tocada.</p>`:""}`;
+  if($("#armLimpar")) $("#armLimpar").onclick=async()=>{
+    const r=await liberarFigurasSemUso(); montarArmazenamento();
+    avisoFlutuante("<b>Espaço liberado</b>"+r.n+" figura"+(r.n===1?"":"s")+" sem uso ("+r.kb+" KB).","diag",4); };
+}
+
+
+/* ═══════════════════════════════════════════════════════════════════
+   v111 — SEGURANÇA DOS DADOS
+   (1) cópias internas automáticas (banco "dbm_copias", IndexedDB);
+   (2) lembrete de cópia por notas novas, com "Enviar" (folha de
+       compartilhamento do iPhone: e-mail, WhatsApp, Arquivos, nuvem);
+   (3) diagnóstico para conferir versão, espaço e uso offline.
+   Nada aqui muda notas, provas ou leitura: só observa e guarda.
+   ═══════════════════════════════════════════════════════════════════ */
+const CHAVE_BKP_NOTAS="dbm_backup_notas", CHAVE_LEMBRETE_ATE="dbm_lembrete_ate";
+const ATRASO_COPIA=8000, INTERVALO_COPIA=10*60*1000;
+let BDC=null, copiaTimer=null, ultimaEmergencia=0;
+
+function marcarBackup(){
+  guarda.esc(ULTIMO_BACKUP,String(Date.now()));
+  guarda.esc(CHAVE_BKP_NOTAS,String((E.res||[]).length));
+  guarda.rem(CHAVE_LEMBRETE_ATE);
+}
+function abrirCopias(){
+  return new Promise(res=>{
+    if(BDC) return res(BDC);
+    if(!window.indexedDB) return res(null);
+    let req; try{ req=indexedDB.open("dbm_copias",1); }catch(e){ return res(null); }
+    req.onupgradeneeded=()=>{ try{ req.result.createObjectStore("m",{keyPath:"t"}); req.result.createObjectStore("c"); }catch(e){} };
+    req.onsuccess=()=>{ BDC=req.result; res(BDC); };
+    req.onerror=()=>res(null); req.onblocked=()=>res(null);
+  });
+}
+function assinaturaDe(txt){
+  let h=2166136261; for(let i=0;i<txt.length;i++){ h^=txt.charCodeAt(i); h=Math.imul(h,16777619); }
+  return txt.length+":"+(h>>>0).toString(36);
+}
+function estadoVazio(d){ d=d||E; return !(d.turmas||[]).length && !(d.provas||[]).length && !(d.res||[]).length; }
+function resumoDe(d){
+  return {turmas:(d.turmas||[]).length, provas:(d.provas||[]).length, notas:(d.res||[]).length,
+          alunos:(d.turmas||[]).reduce((n,t)=>n+((t.alunos||[]).length),0)};
+}
+function listarCopias(){
+  return abrirCopias().then(db=>new Promise(res=>{
+    if(!db) return res([]);
+    const out=[];
+    try{
+      const rq=db.transaction("m","readonly").objectStore("m").openCursor();
+      rq.onsuccess=ev=>{ const c=ev.target.result;
+        if(!c) return res(out.sort((a,b)=>b.t-a.t));
+        out.push(c.value); c.continue(); };
+      rq.onerror=()=>res(out);
+    }catch(e){ res(out); }
+  }));
+}
+function lerCopia(t){
+  return abrirCopias().then(db=>new Promise(res=>{
+    if(!db) return res(null);
+    try{ const rq=db.transaction("c","readonly").objectStore("c").get(t);
+      rq.onsuccess=()=>res(rq.result||null); rq.onerror=()=>res(null); }catch(e){ res(null); }
+  }));
+}
+function removerCopias(db,ts){
+  return new Promise(res=>{
+    if(!ts.length) return res();
+    try{ const tx=db.transaction(["m","c"],"readwrite");
+      ts.forEach(t=>{ tx.objectStore("m").delete(t); tx.objectStore("c").delete(t); });
+      tx.oncomplete=tx.onerror=tx.onabort=()=>res(); }catch(e){ res(); }
+  });
+}
+/* Quais cópias ficam: as 4 automáticas mais novas, a última de cada um dos
+   5 dias anteriores, as 4 "de segurança" (antes de substituir/restaurar) mais
+   novas e a que tem MAIS notas de todas. */
+function quaisPodar(L){
+  const ficam=new Set();
+  const auto=L.filter(c=>c.motivo==="auto"||c.motivo==="emergência"), outras=L.filter(c=>!(c.motivo==="auto"||c.motivo==="emergência"));
+  auto.slice(0,4).forEach(c=>ficam.add(c.t));
+  const dias=new Set();
+  auto.slice(4).forEach(c=>{ const d=new Date(c.t).toDateString();
+    if(!dias.has(d) && dias.size<5){ dias.add(d); ficam.add(c.t); } });
+  outras.slice(0,4).forEach(c=>ficam.add(c.t));
+  const maior=L.slice().sort((a,b)=>b.notas-a.notas||b.t-a.t)[0]; if(maior) ficam.add(maior.t);
+  return L.filter(c=>!ficam.has(c.t)).map(c=>c.t);
+}
+async function gravarCopia(motivo){
+  let txt; try{ txt=JSON.stringify(E); }catch(e){ return false; }     // fotografa AGORA
+  const db=await abrirCopias(); if(!db) return false;
+  const r=resumoDe(E), t=Date.now();
+  const meta={t,motivo:motivo||"auto",versao:VERSAO_APP,notas:r.notas,provas:r.provas,
+              alunos:r.alunos,turmas:r.turmas,kb:Math.round(txt.length/1024),sig:assinaturaDe(txt)};
+  const ok=await new Promise(res=>{
+    try{ const tx=db.transaction(["m","c"],"readwrite");
+      tx.objectStore("m").put(meta); tx.objectStore("c").put(txt,t);
+      tx.oncomplete=()=>res(true); tx.onerror=tx.onabort=()=>res(false); }catch(e){ res(false); } });
+  if(ok){ try{ await removerCopias(db,quaisPodar(await listarCopias())); }catch(e){} }
+  return ok;
+}
+async function copiaSeMudou(){
+  if(estadoVazio()) return false;
+  let txt; try{ txt=JSON.stringify(E); }catch(e){ return false; }
+  const ult=(await listarCopias())[0];
+  if(ult){
+    if(ult.sig===assinaturaDe(txt)) return false;
+    const r=resumoDe(E), passou=Date.now()-ult.t;
+    if(passou<INTERVALO_COPIA && !(r.notas-ult.notas>=8 && passou>=3*60*1000)) return false;
+  }
+  return gravarCopia("auto");
+}
+function agendarCopia(){
+  if(!window.indexedDB) return;
+  clearTimeout(copiaTimer);
+  copiaTimer=setTimeout(()=>{ copiaTimer=null; copiaSeMudou().catch(()=>{}); },ATRASO_COPIA);
+}
+/* o localStorage recusou gravar (encheu): o IndexedDB não tem esse teto */
+function copiaDeEmergencia(){
+  if(!window.indexedDB || Date.now()-ultimaEmergencia<60000) return;
+  ultimaEmergencia=Date.now(); gravarCopia("emergência").catch(()=>{});
+}
+async function apagarCopias(){
+  clearTimeout(copiaTimer); copiaTimer=null;
+  const db=await abrirCopias(); if(!db) return;
+  await new Promise(res=>{ try{ const tx=db.transaction(["m","c"],"readwrite");
+    tx.objectStore("m").clear(); tx.objectStore("c").clear();
+    tx.oncomplete=tx.onerror=tx.onabort=()=>res(); }catch(e){ res(); } });
+}
+const quandoCopia=t=>{ const d=new Date(t);
+  return d.toLocaleDateString("pt-BR")+" às "+d.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}); };
+const motivoCopia=m=>({auto:"automática","emergência":"o navegador recusou gravar","antes de restaurar":"antes de restaurar",
+  "antes de substituir":"antes de substituir tudo","antes de juntar":"antes de juntar","manual":"guardada por você"}[m]||m);
+
+async function restaurarCopia(t,opc){
+  const o=opc||{};
+  const txt=await lerCopia(t);
+  if(!txt){ avisar("Não consegui abrir esta cópia interna.",{erro:true}); return false; }
+  let E2; try{ E2=validarBackup(txt); }catch(e){ avisar("Esta cópia interna está danificada: "+e.message,{erro:true}); return false; }
+  const a=resumoDe(E), c=resumoDe(E2);
+  if(!o.semConfirmar){
+    if(!(_cr=confirma("Substituir os dados deste aparelho pela cópia de "+quandoCopia(t)+"?\n\n"+
+      "Agora: "+a.alunos+" estudantes, "+a.provas+" provas, "+a.notas+" notas.\n"+
+      "Na cópia: "+c.alunos+" estudantes, "+c.provas+" provas, "+c.notas+" notas ("+
+      (c.notas>=a.notas?"+":"−")+Math.abs(c.notas-a.notas)+").\n\n"+
+      "O que está aqui agora é guardado antes de trocar, então dá para voltar."),_cr&&_cr.then?await _cr:_cr)) return false;
+  }
+  if(!estadoVazio()) await gravarCopia("antes de restaurar");
+  E=E2; if(!E.v) E.v=8; salvar();
+  guarda.esc(SETUP_FEITO,"1");
+  notaNav={escola:null,turma:null,disc:null,per:null,prova:null};
+  if(E.ativa && provaDe(E.ativa)) ativar(E.ativa); else { E.ativa=null; refletirBarra(); }
+  casaNivel="turmas"; casaTurma=null; casaDisc=null; casaProva=null;
+  pintarResultados(); pintarDesempenho(); montarManual(); pintarSeletores();
+  avisar("Dados restaurados da cópia de "+quandoCopia(t)+".",{erro:false});
+  irPara("casa");
+  return true;
+}
+/* Abriu o app e não há nada, mas existe cópia interna: oferece trazer de volta. */
+async function verificarCopiasNoBoot(){
+  try{
+    if(!estadoVazio()) return;
+    const L=await listarCopias();
+    const c=L.find(x=>x.notas>0||x.provas>0)||L[0]; if(!c) return;
+    folha('<h3>Encontrei uma cópia dos seus dados</h3>'+
+      '<p></p><div class="bt"><button type="button" class="btn sec" id="fNao">Agora não</button>'+
+      '<button type="button" class="btn" id="fSim">Restaurar</button></div>',
+      {cancelar:()=>{ const x=document.getElementById("folhaFundo"); if(x) x.remove(); },
+       ligar:(f,fecha)=>{
+         f.querySelector("p").textContent="O app abriu sem nada guardado, mas este aparelho tem uma cópia automática de "+
+           quandoCopia(c.t)+": "+c.alunos+" estudantes, "+c.provas+" provas e "+c.notas+" notas. Quer trazer tudo de volta?";
+         f.querySelector("#fNao").onclick=()=>fecha();
+         f.querySelector("#fSim").onclick=()=>{ fecha(); restaurarCopia(c.t,{semConfirmar:true}); };
+         f.querySelector("#fSim").focus(); }});
+  }catch(e){ console.warn("conferência das cópias internas",e); }
+}
+
+async function montarCopiasInternas(){
+  const c=$("#copEstado"); if(!c) return;
+  const L=await listarCopias();
+  if(!$("#copEstado")) return;
+  const ativo=!!window.indexedDB;
+  c.innerHTML=`<p class="hint" style="margin-top:0">O app guarda sozinho, de tempos em tempos, uma fotografia dos seus dados
+      <b>dentro deste aparelho</b>. Ajuda se uma gravação falhar ou se você restaurar/substituir algo por engano.
+      <b>Não substitui a cópia baixada:</b> se o navegador apagar todos os dados do site, estas cópias vão junto.</p>
+    ${ativo?"":'<div class="aviso">Este navegador não permite guardar cópias internas.</div>'}
+    ${L.length?L.map(x=>`<div class="item" style="cursor:default"><div class="cor">
+        <div class="t1">${esc(quandoCopia(x.t))}</div>
+        <div class="t2">${x.notas} nota${x.notas===1?"":"s"} · ${x.provas} prova${x.provas===1?"":"s"} · ${x.alunos} estudantes · ${esc(motivoCopia(x.motivo))}</div>
+        </div><button class="btn sec" data-rest="${x.t}" style="width:auto;padding:8px 14px;margin:0">Restaurar</button></div>`).join("")
+      :(ativo?'<p class="hint">Nenhuma cópia interna ainda. A primeira é feita poucos segundos depois da próxima alteração.</p>':"")}
+    ${ativo?'<button class="btn gho" id="copAgora" style="margin-top:9px">Guardar uma cópia interna agora</button>':""}`;
+  c.querySelectorAll("[data-rest]").forEach(b=>b.onclick=()=>restaurarCopia(Number(b.dataset.rest)));
+  if($("#copAgora")) $("#copAgora").onclick=async()=>{
+    const ok=await gravarCopia("manual");
+    avisar(ok?"Cópia interna guardada.":"Não consegui guardar a cópia interna.",{erro:!ok}); montarCopiasInternas(); };
+}
+
+/* ── lembrete de cópia ── */
+function situacaoCopia(){
+  const q=Number(guarda.ler(ULTIMO_BACKUP)||0), notas=(E.res||[]).length;
+  let n0=guarda.ler(CHAVE_BKP_NOTAS);
+  if(n0==null) n0=(q && Date.now()-q<3*86400000)?notas:0;       // cópia feita antes da v111: conta como recente
+  const novas=Math.max(0,notas-Number(n0));
+  const horas=q?(Date.now()-q)/3600000:null;
+  const adiado=Number(guarda.ler(CHAVE_LEMBRETE_ATE)||0)>Date.now();
+  const precisa=!adiado && notas>=5 && (!q || (novas>=15 && horas>=6) || horas>=24*30);
+  return {q,notas,novas,horas,precisa};
+}
+const podeCompartilhar=()=>{ try{
+  return !!(navigator.share&&navigator.canShare&&typeof File==="function"&&
+    navigator.canShare({files:[new File(["x"],"a.json",{type:"application/json"})]})); }catch(e){ return false; } };
+async function compartilharBackup(){
+  const hoje=new Date().toISOString().slice(0,10);
+  let f; try{ f=new File(["﻿"+textoDoBackup()],"backup_provas_"+hoje+".json",{type:"application/json"}); }catch(e){ baixarBackup(); return true; }
+  try{ await navigator.share({files:[f],title:"Cópia do Corretor de Provas"}); marcarBackup(); return true; }
+  catch(e){ if(e&&e.name==="AbortError") return false; baixarBackup(); return true; }
+}
+function cartaoLembreteCopia(){
+  const s=situacaoCopia(); if(!s.precisa) return "";
+  const motivo=!s.q?"Você tem "+s.notas+" notas e ainda não baixou nenhuma cópia."
+    :(s.novas>=15?s.novas+" notas novas desde a última cópia ("+new Date(s.q).toLocaleDateString("pt-BR")+")."
+      :"A última cópia foi em "+new Date(s.q).toLocaleDateString("pt-BR")+".");
+  return `<div class="diag" id="lembCopia" style="margin-bottom:12px"><b>Hora de guardar uma cópia</b>${esc(motivo)}
+    Leva poucos segundos e protege o seu trabalho se o celular for trocado ou limpo.
+    <div class="duo" style="margin-top:10px"><button class="btn" id="lcBaixar">${podeCompartilhar()?"Enviar cópia":"Baixar cópia"}</button>
+    <button class="btn gho" id="lcDepois">Lembrar amanhã</button></div></div>`;
+}
+function ligarLembreteCopia(){
+  if($("#lcBaixar")) $("#lcBaixar").onclick=async()=>{
+    if(podeCompartilhar()) await compartilharBackup(); else baixarBackup();
+    montarInicio(); };
+  if($("#lcDepois")) $("#lcDepois").onclick=()=>{
+    guarda.esc(CHAVE_LEMBRETE_ATE,String(Date.now()+20*3600000)); montarInicio(); };
+}
+
+/* ── diagnóstico ── */
+async function coletarDiagnostico(){
+  const L=[], r=resumoDados(), s=situacaoCopia();
+  L.push(["Versão do app",VERSAO_APP]);
+  try{ if(window.caches){ const ks=(await caches.keys()).filter(k=>/^dbm-omr-/.test(k));
+    L.push(["Versão guardada para uso offline",ks.length?ks.join(", "):"nenhuma"]); } }catch(e){}
+  const inst=(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone===true;
+  L.push(["Aberto como app (tela de início)",inst?"sim":"não — está no navegador"]);
+  L.push(["Internet",navigator.onLine?"conectado":"sem conexão"]);
+  L.push(["Uso offline",(navigator.serviceWorker&&navigator.serviceWorker.controller)
+    ?(ultimaConferencia?(ultimaConferencia.faltando.length?ultimaConferencia.faltando.length+" arquivo(s) faltando":"tudo guardado"):"ativo (ainda não conferido)")
+    :"ainda não ativo"]);
+  L.push(["Dados",r.turmas+" turmas, "+r.alunos+" estudantes, "+r.provas+" provas, "+r.notas+" notas"]);
+  const m=await medirArmazenamento();
+  L.push(["Espaço das notas e provas",m.estadoKB+" KB de ~"+LIMITE_ESTADO_KB+" KB"]);
+  L.push(["Figuras",m.figs+" ("+m.figsKB+" KB)"]);
+  L.push(["Proteção contra limpeza",m.persistente===true?"ativa":(m.persistente===false?"não ativa":"não informada")]);
+  const cp=await listarCopias();
+  L.push(["Cópias internas",cp.length?cp.length+" (última: "+quandoCopia(cp[0].t)+")":"nenhuma"]);
+  L.push(["Última cópia baixada",s.q?new Date(s.q).toLocaleDateString("pt-BR")+" · "+s.novas+" nota(s) nova(s) desde então":"nunca"]);
+  L.push(["Navegador",String(navigator.userAgent||"").replace(/\s+/g," ").slice(0,110)]);
+  return L;
+}
+async function montarDiagnostico(){
+  const c=$("#diagEstado"); if(!c) return;
+  const L=await coletarDiagnostico();
+  if(!$("#diagEstado")) return;
+  c.innerHTML=`<div class="diag">${L.map(x=>`<div style="margin-bottom:6px"><b>${esc(x[0])}</b>${esc(x[1])}</div>`).join("")}</div>
+    <button class="btn sec" id="diagCopiar" style="margin-top:9px">Copiar diagnóstico</button>`;
+  $("#diagCopiar").onclick=async()=>{
+    const txt="Corretor de provas — diagnóstico\n"+L.map(x=>x[0]+": "+x[1]).join("\n");
+    let ok=false;
+    try{ await navigator.clipboard.writeText(txt); ok=true; }catch(e){
+      try{ const ta=document.createElement("textarea"); ta.value=txt; document.body.appendChild(ta); ta.select();
+        ok=document.execCommand("copy"); ta.remove(); }catch(e2){} }
+    avisar(ok?"Diagnóstico copiado.":"Não consegui copiar.",{erro:!ok}); };
+}
+
+/* O estado guarda só a REFERÊNCIA da figura ({ref,w,h}); a imagem mora no
+   banco de imagens deste aparelho. A cópia de segurança tem de levar a imagem
+   junto — senão, ao restaurar em outro celular (ou depois de limpar o
+   navegador), as questões voltariam sem figura. Só a CÓPIA recebe o conteúdo;
+   o estado em uso continua leve. */
+let ultimoBackupSemImagem=0;
+function textoDoBackup(){
+  let semImagem=0;
   const pacote={
     formato:"desbugando-omr",
     versao:E.v||8,
@@ -4078,9 +4694,21 @@ function baixarBackup(){
     professor:lerProfessor(),
     dados:E                      // a chave de API fica de fora, de propósito
   };
+  const txt=JSON.stringify(pacote,(k,v)=>{
+    if(k==="imagem" && v && v.ref && !v.dados){
+      const d=dadosFig(v);
+      if(d) return {dados:d,w:v.w,h:v.h};
+      semImagem++;
+    }
+    return v;
+  });
+  ultimoBackupSemImagem=semImagem;
+  return txt;
+}
+function baixarBackup(){
   const hoje=new Date().toISOString().slice(0,10);
-  baixar(JSON.stringify(pacote), "backup_provas_"+hoje+".json", "application/json");
-  guarda.esc(ULTIMO_BACKUP, String(Date.now()));
+  baixar(textoDoBackup(), "backup_provas_"+hoje+".json", "application/json");
+  marcarBackup();
   montarBackup();
 }
 
@@ -4143,8 +4771,8 @@ function juntarBackup(E2){
 function telaConfig(box){
   box.innerHTML=`<div class="migalha"><button id="mVolta">‹ Voltar</button></div>
     <h2>Configurações</h2>
-    <div class="aviso" style="margin-bottom:14px">
-      <b>Versão do app:</b> <span style="font-family:var(--mono)">${VERSAO_APP}</span>
+    <div class="diag" style="margin-bottom:14px">
+      <b style="display:inline;text-transform:none;letter-spacing:0;font-size:inherit;color:inherit">Versão do app:</b> <span style="font-family:var(--mono)">${VERSAO_APP}</span>
       <div class="hint" style="margin-top:6px">O app guarda uma cópia de si mesmo
         para abrir sem internet. Depois de uma atualização, pode ser preciso
         forçar a troca — e confira aqui se o número mudou.</div>
@@ -4157,6 +4785,21 @@ function telaConfig(box){
       <div class="t1">Escolas, turmas e disciplinas</div>
       <div class="t2">Acrescentar, renomear, encerrar · bimestral ou trimestral</div>
       </div><span class="ch">›</span></button>
+    <div class="rot">Aparência</div>
+    <div class="duo" style="grid-template-columns:repeat(3,1fr)" id="cfTema">
+      ${["auto","claro","escuro"].map(t=>`<button class="btn ${lerTema()===t?"":"gho"}" data-tema="${t}" style="padding:12px 4px;font-size:13.5px">${NOME_TEMA[t]}</button>`).join("")}
+    </div>
+    <div class="rot">Leitura de cartões</div>
+    <div class="duo" id="cfSom">
+      <button class="btn ${somLigado()?"":"gho"}" data-som="1" style="padding:12px 4px;font-size:13.5px">Som ligado</button>
+      <button class="btn ${somLigado()?"gho":""}" data-som="0" style="padding:12px 4px;font-size:13.5px">Sem som</button></div>
+    <p class="hint">Bip ao reconhecer o cartão e ao salvar. No iPhone o app não consegue vibrar.</p>
+    <div class="duo" id="cfAuto" style="margin-top:12px">
+      <button class="btn ${autoSalvarLigado()?"":"gho"}" data-auto="1" style="padding:12px 4px;font-size:13.5px">Salvar sozinho</button>
+      <button class="btn ${autoSalvarLigado()?"gho":""}" data-auto="0" style="padding:12px 4px;font-size:13.5px">Eu confirmo</button></div>
+    <p class="hint"><b>Salvar sozinho</b> só vale quando a leitura é segura: todas as questões marcadas com clareza,
+      cartão ainda não corrigido e sem parte escrita. Você tem ${SEGUNDOS_AUTO} segundos para tocar e cancelar.
+      Qualquer dúvida na leitura, o app pede a sua conferência como sempre.</p>
     <div class="rot">Leitura por IA</div>
     <p class="sub">Opcional. Sem chave, o app funciona igual — só a leitura
       automática da prova deixa de existir.</p>
@@ -4175,6 +4818,15 @@ function telaConfig(box){
     <div id="offEstado"></div>
     <button class="btn sec" id="offVerificar" style="margin-top:9px">Verificar uso offline</button>
 
+    <div class="rot">Armazenamento</div>
+    <div id="armEstado"></div>
+
+    <div class="rot">Cópias internas automáticas</div>
+    <div id="copEstado"></div>
+
+    <div class="rot">Diagnóstico</div>
+    <div id="diagEstado"></div>
+
     <div class="rot">Cópia de segurança</div>
     <p class="hint" style="margin-top:0">Tudo fica guardado só neste celular. Se você
       trocar de aparelho, limpar o navegador ou perder o telefone, os dados vão junto.
@@ -4183,8 +4835,17 @@ function telaConfig(box){
     <div class="duo" style="margin-top:10px">
       <button class="btn sec" id="bkBaixar">Baixar cópia</button>
       <button class="btn gho" id="bkAbrir">Restaurar</button></div>
+    ${podeCompartilhar()?'<button class="btn sec" id="bkEnviar" style="margin-top:9px">Enviar cópia (e-mail, WhatsApp, Arquivos…)</button>':""}
     <input type="file" id="bkArq" accept=".json,application/json" hidden>
     <div id="bkAviso"></div>
+
+    <div class="rot">Fim do ano letivo</div>
+    <p class="hint" style="margin-top:0">Quando o ano acabar: baixe a cópia e os PDFs
+      das notas e deixe o app novinho, como se tivesse acabado de ser instalado.</p>
+    <button class="item" id="cfEncerrar"><div class="cor">
+      <div class="t1" style="color:var(--coral)">Encerrar o ano e começar do zero</div>
+      <div class="t2">Só acontece depois de você baixar a cópia e confirmar</div>
+      </div><span class="ch">›</span></button>
 
     <div class="aviso" style="margin-top:14px">A chave fica guardada neste aparelho,
       no armazenamento do navegador. Não a use num celular compartilhado, e apague-a
@@ -4192,7 +4853,10 @@ function telaConfig(box){
     <p class="hint">A cobrança da API é separada do plano do aplicativo Claude.
       Você cria a chave e coloca crédito em console.anthropic.com.</p>`;
   $("#cfModelo").value=lerModelo();
-  montarBackup();  if($("#cfAtualizar")) $("#cfAtualizar").onclick=async ()=>{
+  box.querySelectorAll("#cfSom [data-som]").forEach(b=>b.onclick=()=>{ guarda.esc(CHAVE_SOM,b.dataset.som); if(b.dataset.som==="1"){ prepararSom(); bip("salvou"); } montarCasa(); });
+  box.querySelectorAll("#cfAuto [data-auto]").forEach(b=>b.onclick=()=>{ guarda.esc(CHAVE_AUTO,b.dataset.auto); montarCasa(); });
+  box.querySelectorAll("#cfTema [data-tema]").forEach(b=>b.onclick=()=>{ trocarTema(b.dataset.tema); montarCasa(); });
+  montarBackup(); montarArmazenamento(); montarCopiasInternas(); montarDiagnostico();  if($("#cfAtualizar")) $("#cfAtualizar").onclick=async ()=>{
     const el=$("#cfAtualizar");
     el.textContent="Procurando…"; el.disabled=true;
     try{
@@ -4204,17 +4868,21 @@ function telaConfig(box){
     /* recarrega sem cache: se veio versão nova, é agora que ela entra */
     setTimeout(()=>location.reload(true),600);
   };
-  $("#mVolta").onclick=()=>{casaNivel=casaProva?"ler":"turmas";montarCasa();};  $("#cfCadastro").onclick=()=>{
+  $("#cfEncerrar").onclick=()=>{ encerrarEstado={copiou:false,conferi:false}; casaNivel="encerrar"; montarCasa(); };
+  $("#mVolta").onclick=()=>{ if(viaIni){ viaIni=false; irPara("ini"); return; }
+    casaNivel=casaProva?"ler":"turmas";montarCasa();};  $("#cfCadastro").onclick=()=>{
     guarda.esc(NOME_PROF,$("#cfProf").value.trim());
     voltaPara.cadastro="config"; casaNivel="cadastro"; montarCasa(); };
   $("#cfSalvar").onclick=()=>{
     guarda.esc(NOME_PROF,$("#cfProf").value.trim());
     guarda.esc(CHAVE_API,$("#cfChave").value.trim());
     guarda.esc(MODELO_API,$("#cfModelo").value);
+    if(viaIni){ viaIni=false; irPara("ini"); return; }
     casaNivel=casaProva?"ler":"turmas"; montarCasa(); };
   montarOffline();
   $("#offVerificar").onclick=verificarOffline;
   $("#bkBaixar").onclick=baixarBackup;
+  if($("#bkEnviar")) $("#bkEnviar").onclick=async()=>{ await compartilharBackup(); montarBackup(); };
   $("#bkAbrir").onclick=()=>$("#bkArq").click();
   $("#bkArq").onchange=ev=>{
     const f=ev.target.files[0]; ev.target.value=""; if(!f) return;
@@ -4235,17 +4903,19 @@ function telaConfig(box){
         “Substituir” apaga tudo o que existe neste aparelho.</p></div>`);
       $("#bkJuntar").onclick=()=>{
         const antes=resumoDados();
+        gravarCopia("antes de juntar");
         juntarBackup(E2); salvar();
         const dep=resumoDados();
         av(`<div class="diag" style="margin-top:11px"><b>Pronto</b>
           Estudantes: ${antes.alunos} → ${dep.alunos} · Provas: ${antes.provas} → ${dep.provas}
           · Notas: ${antes.notas} → ${dep.notas}</div>`);
         refletirBarra(); pintarResultados(); pintarDesempenho(); montarManual(); montarBackup(); };
-      $("#bkTrocar").onclick=()=>{
+      $("#bkTrocar").onclick=async ()=>{
         const r0=resumoDados();
-        if(!confirm("Substituir apaga o que está neste aparelho:\n\n"+
+        if(!(_cr=confirma("Substituir apaga o que está neste aparelho:\n\n"+
           r0.alunos+" estudantes, "+r0.provas+" provas e "+r0.notas+" notas.\n\n"+
-          "Tem certeza? Isso não pode ser desfeito.")) return;
+          "Tem certeza? Isso não pode ser desfeito."),_cr&&_cr.then?await _cr:_cr)) return;
+        if(!estadoVazio()) await gravarCopia("antes de substituir");
         E=E2; if(!E.v) E.v=8; salvar();
         guarda.esc(SETUP_FEITO,"1");
         notaNav={escola:null,turma:null,disc:null,per:null,prova:null};
@@ -4256,9 +4926,126 @@ function telaConfig(box){
     };
     r.readAsText(f); };
 
-  $("#cfApagar").onclick=()=>{
-    if(!confirm("Apagar a chave guardada?")) return;
+  $("#cfApagar").onclick=async ()=>{
+    if(!(_cr=confirma("Apagar a chave guardada?"),_cr&&_cr.then?await _cr:_cr)) return;
     guarda.esc(CHAVE_API,""); $("#cfChave").value=""; };
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   ENCERRAR O ANO — voltar ao app "recém-instalado"
+
+   É a única operação do app que apaga tudo, então vem cercada de
+   cuidados: (1) só habilita depois de o professor tocar em baixar a cópia
+   E marcar que conferiu o arquivo; (2) exige digitar ENCERRAR; (3) pede uma
+   última confirmação. Nada disto acontece por acidente nem durante o ano:
+   é preciso entrar em Configurações › Fim do ano letivo.
+
+   O que sai: escolas, turmas, estudantes, provas, notas, simulados,
+   descritores, figuras e as marcas do assistente. O que fica: o app em si
+   (arquivos e cache do uso offline), o tema escolhido e — a menos que o
+   professor peça — o nome e a chave de API.
+   ═══════════════════════════════════════════════════════════════════ */
+let encerrarEstado={copiou:false,conferi:false};
+const CONFIRMA_ENCERRAR="ENCERRAR";
+
+function secoesDoAno(){
+  const S=[];
+  E.turmas.forEach(t=>{
+    disciplinasDe(t).forEach(d=>{
+      periodosDe(t).forEach(n=>{ const sec=secaoDeNotasDoPeriodo(t,d.id,n); if(sec) S.push(sec); });
+      provasDe(t.id,d.id).slice().sort((a,b)=>(a.criada||0)-(b.criada||0)).forEach(p=>{
+        if(!resDa(p.id).length) return;
+        const sec=secaoDeNotasDaProva(p); if(sec) S.push(sec); });
+    });
+  });
+  return S;
+}
+
+function telaEncerrarAno(box){
+  const r=resumoDados(), st=encerrarEstado;
+  const sims=(E.simulados||[]).length;
+  const pronto=()=>st.copiou && st.conferi &&
+    String($("#enTexto").value||"").trim().toUpperCase()===CONFIRMA_ENCERRAR;
+  box.innerHTML=`<div class="migalha"><button id="mVolta">‹ Configurações</button></div>
+    <h2>Encerrar o ano letivo</h2>
+    <p class="sub">Deixa o app como se tivesse acabado de ser instalado.</p>
+    <div class="aviso"><b>Isto apaga tudo o que está neste aparelho:</b><br>
+      ${r.turmas} turma${r.turmas===1?"":"s"} com estudantes · ${r.alunos} estudantes ·
+      ${r.provas} prova${r.provas===1?"":"s"} · ${r.notas} nota${r.notas===1?"":"s"} ·
+      ${sims} simulado${sims===1?"":"s"} · ${r.figuras} figura${r.figuras===1?"":"s"}.<br>
+      <span style="color:var(--mute)">Depois, o app volta ao cadastro inicial. O app em si, o uso
+      sem internet e o tema escolhido continuam como estão.</span></div>
+
+    <div class="rot">1 · Guarde o ano</div>
+    <p class="hint" style="margin-top:0">A cópia contém <b>tudo</b> e permite restaurar este ano
+      depois (Configurações › Restaurar). Guarde o arquivo no e-mail ou na nuvem.</p>
+    <button class="btn ${st.copiou?"sec":""}" id="enCopia">${st.copiou?"✓ Cópia baixada — baixar de novo":"Baixar a cópia do ano"}</button>
+    <button class="btn sec" id="enPdf" style="margin-top:9px">Baixar os PDFs de notas do ano</button>
+    <p class="hint">Um PDF com o fechamento de cada período e as notas de cada prova — para
+      arquivar ou entregar à secretaria. Os relatórios dos simulados baixam-se na área de cada
+      simulado; a cópia acima guarda tudo.</p>
+    <label style="display:flex;align-items:center;gap:11px;cursor:pointer;margin-top:12px;
+      text-transform:none;letter-spacing:0;font-size:13.5px;color:var(--paper)">
+      <input type="checkbox" id="enConferi" ${st.conferi?"checked":""} ${st.copiou?"":"disabled"}
+        style="width:22px;height:22px;margin:0;flex:0 0 auto">
+      Conferi: o arquivo da cópia está salvo no meu celular (Arquivos / Downloads).</label>
+
+    <div class="rot">2 · Confirme</div>
+    <label>Digite ${CONFIRMA_ENCERRAR} para liberar o botão</label>
+    <input id="enTexto" class="mono" autocomplete="off" autocapitalize="characters" placeholder="${CONFIRMA_ENCERRAR}">
+    <label style="display:flex;align-items:center;gap:11px;cursor:pointer;margin-top:12px;
+      text-transform:none;letter-spacing:0;font-size:13.5px;color:var(--paper)">
+      <input type="checkbox" id="enTudo" style="width:22px;height:22px;margin:0;flex:0 0 auto">
+      Apagar também o meu nome e a chave de API (deixa o app 100% de fábrica).</label>
+    <button class="btn" id="enGo" style="margin-top:16px;background:var(--coral);color:#fff" disabled>
+      Encerrar o ano e apagar tudo</button>
+    <div id="enAviso"></div>`;
+  const atualiza=()=>{ $("#enGo").disabled=!pronto(); };
+  $("#mVolta").onclick=()=>{ casaNivel="config"; montarCasa(); };
+  $("#enCopia").onclick=()=>{ baixarBackup(); st.copiou=true; telaEncerrarAno(box); };
+  $("#enPdf").onclick=()=>baixarPdfNotas(secoesDoAno(),"notas-do-ano_"+hojeISO()+".pdf");
+  $("#enConferi").onchange=ev=>{ st.conferi=ev.target.checked; atualiza(); };
+  $("#enTexto").oninput=atualiza;
+  atualiza();
+  $("#enGo").onclick=async ()=>{
+    if(!pronto()) return;
+    if(!(_cr=confirma("ÚLTIMO AVISO\n\nIsto apaga "+r.alunos+" estudantes, "+r.provas+" provas e "+
+      r.notas+" notas deste aparelho.\n\nA cópia que você baixou é o único jeito de recuperar.\n\nApagar tudo agora?"),_cr&&_cr.then?await _cr:_cr)) return;
+    $("#enGo").disabled=true;
+    await zerarAno({apagarPessoal:$("#enTudo").checked});
+    encerrarEstado={copiou:false,conferi:false};
+    alert("Pronto. O app está como novo. Vamos começar o novo ano.");
+    irPara("ini");
+  };
+}
+
+/* Volta o app ao estado de recém-instalado. Não depende de tela nenhuma
+   (é chamada pelos testes) e não toca no cache do uso offline. */
+async function zerarAno(opc){
+  const o=opc||{};
+  E=semear();
+  ["dbm_omr_v8","dbm_omr_v7","dbm_omr_v6","dbm_omr_v5","dbm_omr_v4","dbm_omr_v3",
+   SETUP_FEITO,ULTIMO_BACKUP,CHAVE_BKP_NOTAS,CHAVE_LEMBRETE_ATE].forEach(k=>guarda.rem(k));
+  try{ await apagarCopias(); }catch(e){ console.warn("não consegui apagar as cópias internas",e); }
+  if(o.apagarPessoal) [NOME_PROF,CHAVE_API,MODELO_API].forEach(k=>guarda.rem(k));
+  salvar();                                   // grava o estado vazio, versão atual
+  FIGS.clear();
+  try{
+    const db=await abrirBD();
+    if(db) await new Promise(res=>{
+      try{ const tx=db.transaction("figs","readwrite"); tx.objectStore("figs").clear();
+        tx.oncomplete=tx.onerror=tx.onabort=()=>res(); }catch(e){ res(); } });
+  }catch(e){ console.warn("não consegui esvaziar as figuras",e); }
+  /* a memória da sessão também esquece o ano que acabou */
+  notaNav={escola:null,turma:null,disc:null,per:null,prova:null};
+  casaNivel="assistente"; assist=null; casaTurma=null; casaDisc=null; casaProva=null;
+  casaForm=null; casaEscola=null; substituindo=null; casaPeriodo=1; ultimoPeriodo=1;
+  try{ manAluno=null; manR=[]; manDisc=0; }catch(e){}
+  try{ if(rodando) parar(); }catch(e){}
+  aplicarLayout(10,5);
+  refletirBarra(); pintarResultados(); pintarDesempenho(); montarManual(); pintarSeletores();
+  montarCasa();
+  return true;
 }
 
 /* ── ficha da prova: corrigir, editar questões, gerar PDF ────────── */
@@ -4274,7 +5061,7 @@ function telaProva(box){
     <h2>${esc(p.titulo||p.codigo)}</h2>
     <p class="sub">${esc(p.codigo)} · ${p.nq} questões · A–${LETRAS_ATE(p.no)} ·
       turma ${esc(t.nome)} · ${esc(rotuloProva(p))}${
-        ehCaderno(p)?"":" · "+esc(nomePeriodo(t,p.periodo||1))}</p>
+        ehCaderno(p)?"":" · "+esc(rotuloPeriodoProva(t,p))}</p>
     <div class="chip">gabarito canônico <b>${esc(p.gabC)}</b></div>
     <p class="hint" style="margin:6px 0 0">Este é o gabarito na ordem do documento
       de origem. <b>Ele não vale para nenhum cartão impresso</b>: cada estudante
@@ -4312,7 +5099,7 @@ function telaProva(box){
       <div class="t2">${(p.questoes||[]).filter(q=>q.imagem).length} de ${(p.questoes||[]).length||p.nq} com figura</div>
       </div><span class="ch">›</span></button>
     <button class="item" id="aRecup"><div class="cor">
-      <div class="t1">Estudantes em recuperação</div>
+      <div class="t1">${ehFinal(p)?"Estudantes convocados (recuperação final)":"Estudantes em recuperação"}</div>
       <div class="t2">${ehRecuperacao(p)
         ? (p.recuperacao.length
             ? p.recuperacao.length+" marcado"+(p.recuperacao.length===1?"":"s")+
@@ -4328,6 +5115,10 @@ function telaProva(box){
       </div><span class="ch">›</span></button>
     <button class="item" id="aCartoes"><div class="cor"><div class="t1">Gerar só os cartões-resposta</div>
       <div class="t2">Para quem imprime a prova separadamente</div></div><span class="ch">›</span></button>
+    ${corrigidos?`<button class="item" id="aNotasPdf"><div class="cor">
+      <div class="t1">Notas em PDF</div>
+      <div class="t2">${corrigidos} corrigido${corrigidos===1?"":"s"} — baixar o documento com as notas desta prova</div>
+      </div><span class="ch">›</span></button>`:""}
     <button class="item" id="aGabAluno"><div class="cor">
       <div class="t1">Gabarito de cada estudante</div>
       <div class="t2">Planilha para conferir no papel — cada caderno tem o seu</div>
@@ -4342,16 +5133,17 @@ function telaProva(box){
     if(ehCaderno(p)){                    // caderno sobe por componente, não inteiro
       casaSim=p.simulado; casaNivel="simulado"; montarCasa(); return; }
     casaNivel="ler"; montarCasa(); };
-  if($("#aTrocar")) $("#aTrocar").onclick=()=>{
+  if($("#aTrocar")) $("#aTrocar").onclick=async ()=>{
     const n=resDa(p.id).length;
-    if(n && !confirm("Trocar a prova inteira substitui questões, gabarito e estrutura.\n\n"+
-      "As "+n+" correções desta prova serão apagadas e os cartões já impressos deixam de valer.\n\nContinuar?")) return;
+    if(n && !(_cr=confirma("Trocar a prova inteira substitui questões, gabarito e estrutura.\n\n"+
+      "As "+n+" correções desta prova serão apagadas e os cartões já impressos deixam de valer.\n\nContinuar?"),_cr&&_cr.then?await _cr:_cr)) return;
     substituindo=p.id; descartarLeitura(); casaProva=null; casaNivel="ler"; montarCasa(); };
   $("#aFiguras").onclick=()=>{casaNivel="figuras";montarCasa();};
   $("#aDisc").onclick=()=>{casaNivel="disc";montarCasa();};
   $("#aRecup").onclick=()=>{casaNivel="recup";montarCasa();};
   $("#aPdf").onclick=()=>gerarPDF(p,t,"prova");
   $("#aCartoes").onclick=()=>gerarPDF(p,t,"cartoes");
+  if($("#aNotasPdf")) $("#aNotasPdf").onclick=()=>pdfNotasDaProva(p);
   $("#aGabAluno").onclick=()=>{
     if(E.ativa!==p.id) ativar(p.id);       // gabaritoDe usa a prova ativa
     try{ baixarXlsx(abasGabaritoPorEstudante(p,t),
@@ -4359,14 +5151,22 @@ function telaProva(box){
     catch(err){ console.error(err); alert("Não foi possível montar a planilha."); }
   };
   $("#aEditar").onclick=()=>{casaNivel="editar";montarCasa();};
-  $("#aExcluir").onclick=()=>{
+  $("#aExcluir").onclick=async ()=>{
     const n=resDa(p.id).length;
-    if(!confirm("Excluir a prova "+p.codigo+(n?" e seus "+n+" resultados":"")+"?")) return;
+    if(!(_cr=confirma("Excluir a prova "+p.codigo+(n?" e seus "+n+" resultados":"")+"?"),_cr&&_cr.then?await _cr:_cr)) return;
+    const idx=E.provas.findIndex(x=>x.id===p.id), resApagadas=E.res.filter(r=>r.prova===p.id), eraAtiva=E.ativa===p.id;
     E.provas=E.provas.filter(x=>x.id!==p.id);
     E.res=E.res.filter(r=>r.prova!==p.id);
     if(E.ativa===p.id) E.ativa=(E.provas[0]||{}).id||null;
     salvar(); refletirBarra(); casaNivel="provas"; montarCasa();
-    pintarResultados(); pintarDesempenho(); montarManual(); };
+    pintarResultados(); pintarDesempenho(); montarManual();
+    avisarComDesfazer("Prova "+p.codigo+" excluída.",()=>{
+      if(provaDe(p.id)) return;
+      E.provas.splice(Math.min(idx<0?E.provas.length:idx,E.provas.length),0,p);
+      resApagadas.forEach(x=>E.res.push(x));
+      if(eraAtiva) E.ativa=p.id;
+      salvar(); refletirBarra(); montarCasa(); pintarResultados(); pintarDesempenho(); montarManual();
+      avisar("Prova "+p.codigo+" de volta.",{erro:false}); }); };
 }
 
 /* ── questões: aceita o formato que o professor já digita ────────── */
@@ -5090,10 +5890,10 @@ function telaPartPlano(box){
     P.totalParticipacao=(isNaN(v)||v<0)?PART_TOTAL_PADRAO:v; salvar(); montarCasa(); };
   $("#pPrev").onchange=()=>{ const v=parseInt($("#pPrev").value,10);
     P.previstos=(isNaN(v)||v<1)?PART_PREVISTOS_PADRAO:v; salvar(); montarCasa(); };
-  $("#pDistribuir").onclick=()=>{
+  $("#pDistribuir").onclick=async ()=>{
     const comNota=sims.filter(sm=>{const pr=provaDoSim(sm);return pr&&resDa(pr.id).length;});
-    if(comNota.length && !confirm(comNota.length+" simulado(s) já têm correções. "+
-      "Mudar o valor muda a participação já calculada desses estudantes.\n\nContinuar?")) return;
+    if(comNota.length && !(_cr=confirma(comNota.length+" simulado(s) já têm correções. "+
+      "Mudar o valor muda a participação já calculada desses estudantes.\n\nContinuar?"),_cr&&_cr.then?await _cr:_cr)) return;
     distribuirParticipacao(t.id); montarCasa(); };
   box.querySelectorAll("[data-v]").forEach(el=>el.onchange=()=>{
     const sm=simuladoDe(el.dataset.v); if(!sm) return;
@@ -5149,15 +5949,15 @@ function telaSimulados(box){
     <button class="btn gho" id="bBanco" style="margin-top:9px">Banco de descritores</button>`;
   box.innerHTML=h;
   $("#mVolta").onclick=()=>{casaNivel="disciplinas";montarCasa();};
-  $("#bNovoSim").onclick=()=>{
+  $("#bNovoSim").onclick=async ()=>{
     const irmas=turmasDaSerie(t);
     let sm;
-    if(irmas.length>1 && confirm("Aplicar este simulado a toda a série?\n\n"+
+    if(irmas.length>1 && (_cr=confirma("Aplicar este simulado a toda a série?\n\n"+
         "São "+irmas.length+" turmas: "+irmas.map(x=>x.nome).join(", ")+".\n\n"+
         "Todas recebem o MESMO caderno — mesmas questões, mesmo gabarito. Cada "+
         "estudante continua com a sua ordem embaralhada.\n\nÉ o que permite "+
         "comparar as turmas na mesma escala de proficiência. Escolhendo “cancelar”, "+
-        "o simulado vale só para "+t.nome+"."))
+        "o simulado vale só para "+t.nome+"."),_cr&&_cr.then?await _cr:_cr))
       sm=criarSimuladoNaSerie(t);
     else sm=criarSimulado(t);
     casaSim=sm.id; casaNivel="simulado"; montarCasa(); };
@@ -5691,16 +6491,16 @@ function telaSimulado(box){
     sm.maxPaginas=parseInt($("#smMaxPag").value,10)||0;
     COMPONENTES.forEach(c=>{ if(qtdPedida(sm,c.id)) ajustarQuantidade(sm,c.id); });
     guardar(); montarCasa(); };
-  $("#smTipos").onchange=()=>{
+  $("#smTipos").onchange=async ()=>{
     const n=parseInt($("#smTipos").value,10)||0;
-    if(corrigidos && !confirm("Mudar os tipos de prova muda o caderno de cada estudante. "+
+    if(corrigidos && !(_cr=confirma("Mudar os tipos de prova muda o caderno de cada estudante. "+
       "Os cartões já impressos deixam de valer e as "+corrigidos+
-      " correções ficam erradas.\n\nContinuar?")){ montarCasa(); return; }
+      " correções ficam erradas.\n\nContinuar?"),_cr&&_cr.then?await _cr:_cr)){ montarCasa(); return; }
     sm.tipos=n; guardar(); montarCasa(); };
-  $("#smAlt").onchange=()=>{
+  $("#smAlt").onchange=async ()=>{
     const v=$("#smAlt").value==="1";
-    if(corrigidos && !confirm("Mudar a ordem dos blocos invalida os cartões já impressos "+
-      "e as "+corrigidos+" correções.\n\nContinuar?")){ montarCasa(); return; }
+    if(corrigidos && !(_cr=confirma("Mudar a ordem dos blocos invalida os cartões já impressos "+
+      "e as "+corrigidos+" correções.\n\nContinuar?"),_cr&&_cr.then?await _cr:_cr)){ montarCasa(); return; }
     sm.alternarBlocos=v; guardar(); montarCasa(); };
 
   const lerFaixa=()=>{
@@ -5734,7 +6534,7 @@ function telaSimulado(box){
   $("#bCorrigirSim").onclick=()=>{
     if(pr.nq<MIN_Q_CARTAO){ alert("O caderno ainda não tem itens."); return; }
     ativar(pr.id); irPara("ler"); };
-  $("#smDel").onclick=()=>{
+  $("#smDel").onclick=async ()=>{
     /* Simulado de série é um só, aplicado em várias turmas. Apagar em uma
        e deixar nas outras deixaria a série pela metade — e, com o caderno
        sendo o mesmo, sem sentido. Então some de todas, dizendo antes
@@ -5751,7 +6551,7 @@ function telaSimulado(box){
         (nCorr?"\n\nVão junto "+nCorr+" cartões já corrigidos.":"")
       : "Excluir “"+(sm.titulo||"simulado")+"”"+
         (nCorr?" e os "+nCorr+" cartões corrigidos dele?":"?");
-    if(!confirm(aviso)) return;
+    if(!(_cr=confirma(aviso),_cr&&_cr.then?await _cr:_cr)) return;
     const idsProva=provas.map(x=>x.id), idsSim=todos.map(x=>x.id);
     E.provas=E.provas.filter(x=>!idsProva.includes(x.id));
     E.res=E.res.filter(r=>!idsProva.includes(r.prova));
@@ -5991,8 +6791,8 @@ function telaSimulado(box){
       sm.reserva[comp]=lido.itens.slice(0,60).map((x,i)=>({
         questao:x.questao, gab:x.gab, desc:x.desc, niv:x.niv||null, orig:i+1}));
       if(sel.erro){ info(`<div class="aviso" style="margin-top:10px">${esc(sel.erro)}</div>`); return; }
-      if(resDa(pr.id).length && !confirm("Trocar as questões invalida os "+
-        resDa(pr.id).length+" cartões já corrigidos deste simulado.\n\nContinuar?")){
+      if(resDa(pr.id).length && !(_cr=confirma("Trocar as questões invalida os "+
+        resDa(pr.id).length+" cartões já corrigidos deste simulado.\n\nContinuar?"),_cr&&_cr.then?await _cr:_cr)){
         info(""); return; }
       /* textos dos descritores vão para o banco daquele componente */
       E.descritores=E.descritores||{LP:{},MAT:{}};
@@ -6091,7 +6891,7 @@ function telaSimulado(box){
   };
   setTimeout(()=>{ if(casaNivel==="simulado") prever(); },30);
 
-  if($("#bGerar")) $("#bGerar").onclick=()=>{
+  if($("#bGerar")) $("#bGerar").onclick=async ()=>{
     if(pr.nq<MIN_Q_CARTAO){ alert("O caderno ainda não tem itens."); return; }
     const abrir=()=>{
       voltaPara.prova="simulado"; casaProva=pr.id; ativar(pr.id);
@@ -6102,12 +6902,12 @@ function telaSimulado(box){
     if(aj.corte===0 && aj.trocas.length){
       /* coube trocando questões: nenhuma habilidade se perde */
       const lista=aj.trocas.map(t2=>"questão "+(t2.i+1)).join(", ");
-      if(!confirm("As questões não cabiam em "+rotuloPaginas(sm)+" nem na menor "+
+      if(!(_cr=confirma("As questões não cabiam em "+rotuloPaginas(sm)+" nem na menor "+
         "letra permitida.\n\nTroquei "+aj.trocas.length+" questão"+
         (aj.trocas.length===1?"":"ões")+" por outra do MESMO descritor e texto mais "+
         "curto, do próprio arquivo que você enviou ("+lista+").\n\nA prova fica com "+
         aj.lista.length+" questões, corpo "+String(aj.corpo).replace(".",",")+" pt. "+
-        "Nenhuma habilidade sai do caderno.\n\nAplicar?")) return;
+        "Nenhuma habilidade sai do caderno.\n\nAplicar?"),_cr&&_cr.then?await _cr:_cr)) return;
       aplicarAjuste(sm,aj); montarCasa(); setTimeout(abrir,0); return;
     }
     const antes=pr.nq;
@@ -6120,11 +6920,11 @@ function telaSimulado(box){
     const jaTrocou=(aj.trocas||[]).length
       ? "Já troquei "+aj.trocas.length+" questão por outra do mesmo descritor e "+
         "texto menor, e mesmo assim não coube.\n\n" : "";
-    if(!confirm("As "+antes+" questões não cabem em "+rotuloPaginas(sm)+", nem "+
+    if(!(_cr=confirma("As "+antes+" questões não cabem em "+rotuloPaginas(sm)+", nem "+
       "reduzindo a letra até 9 pt.\n\n"+jaTrocou+"A maior quantidade que cabe é "+resumo+
       " — "+aj.lista.length+" questões, corpo "+String(aj.corpo).replace(".",",")+" pt.\n\n"+
       "Aplicar esse ajuste? As questões retiradas saem do fim de cada bloco; "+
-      "gabarito e descritores continuam certos.")) return;
+      "gabarito e descritores continuam certos."),_cr&&_cr.then?await _cr:_cr)) return;
     aplicarAjuste(sm,aj);
     montarCasa();
     setTimeout(abrir,0);
@@ -6374,7 +7174,7 @@ function telaConferir(box){
     const lista=itensDoCaderno(pr);
     lista[i].gab=b.dataset.l;
     gravarCaderno(pr,lista); salvar(); montarCasa(); });
-  box.querySelectorAll("[data-tq]").forEach(b=>b.onclick=()=>{
+  box.querySelectorAll("[data-tq]").forEach(b=>b.onclick=async ()=>{
     const i=+b.dataset.tq;
     /* a troca propaga para os cadernos irmãos — a confirmação precisa
        contar os cartões corrigidos DE TODOS ELES, não só do que está
@@ -6383,9 +7183,9 @@ function telaConferir(box){
     const grupo=[pr].concat(cadernosDoMesmoSimulado(sm)
       .map(s2=>provaDoSim(s2)).filter(Boolean));
     const corrigidos=grupo.reduce((n,p2)=>n+resDa(p2.id).length,0);
-    if(corrigidos && !confirm("Trocar esta questão invalida os "+corrigidos+
+    if(corrigidos && !(_cr=confirma("Trocar esta questão invalida os "+corrigidos+
       " cartões já corrigidos"+(grupo.length>1?" (somando as turmas que "+
-      "compartilham este simulado)":" deste simulado")+".\n\nContinuar?")) return;
+      "compartilham este simulado)":" deste simulado")+".\n\nContinuar?"),_cr&&_cr.then?await _cr:_cr)) return;
     const r=trocarQuestaoDoCaderno(sm,i);
     if(!r.ok){ alert("Não consegui trocar: "+r.motivo+"."); return; }
     if(r.cadernosAtualizados>1)
@@ -6491,10 +7291,10 @@ function telaHabilidades(box){
     $("#mVolta").onclick=()=>{casaNivel="simulado";montarCasa();};
     box.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>{
       habItem=+b.dataset.i; montarCasa(); });
-    $("#habAuto").onclick=()=>{
-      if(!confirm("Preencher com a primeira sugestão os itens que ainda não têm "+
+    $("#habAuto").onclick=async ()=>{
+      if(!(_cr=confirma("Preencher com a primeira sugestão os itens que ainda não têm "+
         "habilidade?\n\nOs já associados não são tocados. Confira depois: a sugestão "+
-        "acerta o assunto, não o grau de exigência.")) return;
+        "acerta o assunto, não o grau de exigência."),_cr&&_cr.then?await _cr:_cr)) return;
       const lista=itensDoCaderno(pr);
       lista.forEach((x,i)=>{
         if(x.hab) return;
@@ -6616,10 +7416,10 @@ function telaBanco(box){
   $("#mVolta").onclick=()=>{casaNivel="simulados";montarCasa();};
   box.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{
     casaComp=b.dataset.c; montarCasa(); });
-  if($("#bkLimpar")) $("#bkLimpar").onclick=()=>{
-    if(!confirm("Apagar as "+sujo+" entradas que divergem da matriz oficial?\n\n"+
+  if($("#bkLimpar")) $("#bkLimpar").onclick=async ()=>{
+    if(!(_cr=confirma("Apagar as "+sujo+" entradas que divergem da matriz oficial?\n\n"+
       "Os simulados, os gabaritos e as notas não são tocados — só o texto "+
-      "que o app mostra para cada código.")) return;
+      "que o app mostra para cada código."),_cr&&_cr.then?await _cr:_cr)) return;
     E.descritores=E.descritores||{LP:{},MAT:{}};
     const limpo={};
     Object.keys(meu).forEach(k=>{
@@ -8996,7 +9796,7 @@ function telaProvas(box){
       </div><span class="ch">›</span></button>
     <div class="rot">Provas de ${esc(nomeDisc(t,casaDisc))}</div>`;
   const cartaoProva=p=>{
-    const n=resDa(p.id).length, tot=t.alunos.length;
+    const n=resDa(p.id).length, tot=ehRecuperacao(p)?p.recuperacao.length:t.alunos.length;
     const tag=!n?'<span class="tag">0 corrigidos</span>'
       :(tot&&n>=tot?`<span class="tag ok">${n} de ${tot}</span>`
                    :`<span class="tag par">${n}${tot?" de "+tot:" corrigidos"}</span>`);
@@ -9017,7 +9817,10 @@ function telaProvas(box){
         :'<p class="hint" style="margin:0 0 4px">Nenhuma prova neste período.</p>';
       h+="</div>";
     });
-    const soltas=ps.filter(p=>!periodosDe(t).includes(p.periodo||1));
+    const finais=ps.filter(p=>p.final);
+    if(finais.length) h+=`<div class="grupo"><div class="esc"><span class="nm" style="color:var(--coral)">Recuperação anual final</span>
+      <span class="ln"></span></div>`+finais.map(cartaoProva).join("")+"</div>";
+    const soltas=ps.filter(p=>!p.final && !periodosDe(t).includes(p.periodo||1));
     if(soltas.length) h+=`<div class="grupo"><div class="esc"><span class="nm">Fora do calendário</span>
       <span class="ln"></span></div>`+soltas.map(cartaoProva).join("")+"</div>";
   }
@@ -9091,10 +9894,16 @@ function telaAlunos(box){
     $("#alLista").querySelectorAll("[data-volta]").forEach(b=>b.onclick=()=>{
       const a=t.alunos.find(x=>x.numero===b.dataset.volta);
       a.ate=null; salvar(); telaAlunos(box); montarManual(); });
-    $("#alLista").querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{
-      if(!confirm("Apagar definitivamente este estudante?")) return;
+    $("#alLista").querySelectorAll("[data-del]").forEach(b=>b.onclick=async ()=>{
+      if(!(_cr=confirma("Apagar definitivamente este estudante?"),_cr&&_cr.then?await _cr:_cr)) return;
+      const ia=t.alunos.findIndex(x=>x.numero===b.dataset.del), apagado=t.alunos[ia];
       t.alunos=t.alunos.filter(x=>x.numero!==b.dataset.del);
-      salvar(); telaAlunos(box); montarManual(); });
+      salvar(); telaAlunos(box); montarManual();
+      if(apagado) avisarComDesfazer("Estudante "+(apagado.nome||apagado.numero)+" apagado.",()=>{
+        if(t.alunos.some(x=>x.numero===apagado.numero)) return;
+        t.alunos.splice(Math.min(ia,t.alunos.length),0,apagado); salvar();
+        if(casaNivel==="alunos") telaAlunos(box); montarManual();
+        avisar("Estudante de volta.",{erro:false}); }); });
   };
   pintar();
 
@@ -9139,7 +9948,7 @@ function telaAlunos(box){
       av('<div class="diag" style="margin-top:11px">Arquivo lido. Confira antes de substituir.</div>'); };
     r.readAsText(f); };
 
-  $("#bSalvaAl").onclick=()=>{
+  $("#bSalvaAl").onclick=async ()=>{
     const lista=lerListaAlunos($("#txAlunos").value);
     if(!lista.length){ alert("Não encontrei nenhum nome na lista."); return; }
     const antigos=t.alunos||[];
@@ -9150,10 +9959,9 @@ function telaAlunos(box){
     const sumidos=antigos.filter(v=>!lista.some(a=>a.numero===v.numero||a.nome===v.nome));
     const comNotas=sumidos.filter(v=>temNotas(t,v));
     const semNotas=sumidos.filter(v=>!temNotas(t,v));
-    if(comNotas.length && !confirm(
-        comNotas.length+" estudante(s) da lista antiga têm notas lançadas e sumiram da nova lista:\n\n"+
+    if(comNotas.length && !(_cr=confirma(comNotas.length+" estudante(s) da lista antiga têm notas lançadas e sumiram da nova lista:\n\n"+
         comNotas.map(v=>"  "+v.numero+" "+v.nome).join("\n")+
-        "\n\nEles serão MANTIDOS como transferidos, para não perder as notas. Continuar?")) return;
+        "\n\nEles serão MANTIDOS como transferidos, para não perder as notas. Continuar?"),_cr&&_cr.then?await _cr:_cr)) return;
     comNotas.forEach(v=>{ if(v.ate==null) v.ate=Math.max(1,calendario(t).qtd-1); });
     t.alunos=[...lista,...comNotas].sort((a,b)=>ordNum(a.numero,b.numero));
     salvar();
@@ -9226,6 +10034,16 @@ function telaNovaProva(box){
       <b>Prova de recuperação</b> — já nasce restrita aos ${F.recuperacao.length}
       estudantes que você marcou. Suba o arquivo dela abaixo ou preencha à mão;
       a prova original e as notas dela não são tocadas.</div>`:""}
+    ${F.substitui||F.recuperacaoDe?"":`
+    <label>Tipo da avaliação</label>
+    <div class="esco" style="margin:0 0 12px">
+      <button id="tpNormal" class="${F.final?"":"sel"}"><div class="t">Avaliação do período</div>
+        <div class="s">Entra na média do ${calendario(t).tipo==="trimestre"?"trimestre":"bimestre"}</div></button>
+      <button id="tpFinal" class="${F.final?"sel":""}"><div class="t">Recuperação anual final</div>
+        <div class="s">Só os estudantes que você marcar · fora da média dos períodos</div></button></div>`}
+    ${F.final?`<div class="diag"><b>Recuperação anual final</b>
+      A prova, os cartões e as notas são só dos estudantes marcados abaixo.
+      Ela não entra na média de nenhum ${calendario(t).tipo==="trimestre"?"trimestre":"bimestre"}.</div>`:""}
     ${(F.vindoDeArquivo||F.substitui)?"":`
     <button class="item" id="bDeArquivo" style="margin-bottom:6px"><div class="cor">
       <div class="t1">Já tenho a prova num arquivo</div>
@@ -9236,9 +10054,10 @@ function telaNovaProva(box){
     <input id="fCod" class="mono" placeholder="3A-AV2" value="${esc(F.codigo)}">
     <label>Título</label>
     <input id="fTit" placeholder="Avaliação 2 — Geometria Espacial" value="${esc(F.titulo)}">
+    ${F.final?`<select id="fPer" hidden><option value="${calendario(t).qtd}" selected></option></select>`:`
     <label>Período</label>
     <select id="fPer">${periodosDe(t).map(n=>
-      `<option value="${n}"${(F.per||1)===n?" selected":""}>${esc(nomePeriodo(t,n))}</option>`).join("")}</select>
+      `<option value="${n}"${(F.per||1)===n?" selected":""}>${esc(nomePeriodo(t,n))}</option>`).join("")}</select>`}
     <div class="duo"><div><label>Nº de questões</label>
       <input id="fNq" type="number" min="5" max="${MAX_Q}" value="${F.nq}"></div>
       <div><label>Alternativas</label>
@@ -9257,8 +10076,31 @@ function telaNovaProva(box){
       placeholder="Conjuntos: operações
 Conjuntos: diagramas
 Volume do prisma">${esc(F.habs)}</textarea>
+    ${F.final?`<div class="rot">Quem faz a recuperação final</div>
+      <p class="hint" style="margin-top:0">Marque os estudantes de ${esc(t.nome)} que vão fazer esta prova.
+        A média do ano aparece ao lado de cada um (média das médias dos períodos já corrigidos).</p>
+      <div class="linha" style="flex-wrap:wrap;gap:6px;margin-bottom:10px">
+        <button class="tag" id="fSugerir">Sugerir: média abaixo de 6,0</button>
+        <button class="tag" id="fTodos">Marcar todos</button>
+        <button class="tag" id="fNinguem">Limpar</button></div>
+      <div id="fFinalLista">${(function(){
+        const anuais=mediasAnuaisDe(t,casaDisc), marc=F.recuperacao||[];
+        const lista=(t.alunos||[]).filter(ativo);
+        return lista.length?lista.map(a=>{
+          const m=anuais[a.numero];
+          return `<label class="aluno" style="cursor:pointer">
+            <input type="checkbox" data-fin="${esc(a.numero)}" ${marc.indexOf(String(a.numero))>=0?"checked":""}
+              style="width:22px;height:22px;margin:0 12px 0 0;flex:0 0 auto">
+            <div style="flex:1;min-width:0"><div class="nm"><span style="color:var(--mute);font-family:var(--mono);font-size:12px">${esc(a.numero)} </span>${esc(a.nome)}</div></div>
+            <div class="nt" style="font-size:15px;color:${m==null?"var(--mute)":(m>=6?"var(--mint)":"var(--coral)")}">${
+              m==null?"—":m.toFixed(1).replace(".",",")}</div></label>`; }).join("")
+          :'<div class="aviso">Esta turma ainda não tem estudantes cadastrados.</div>'; })()}</div>
+      <div class="kpi" style="margin-top:12px"><div><div class="v" id="fFinalN">${(F.recuperacao||[]).length}</div>
+        <div class="l">convocados</div></div>
+        <div><div class="v">${(t.alunos||[]).filter(ativo).length}</div><div class="l">na turma</div></div></div>`:""}
     <button class="btn" id="fSalvar" style="margin-top:16px">${
-      F.substitui?"Substituir a prova":(F.vindoDeArquivo?"Confirmar e criar":"Criar prova")}</button>
+      F.substitui?"Substituir a prova":(F.vindoDeArquivo?"Confirmar e criar":
+        (F.final?"Criar recuperação final":"Criar prova"))}</button>
     ${F.vindoDeArquivo?`<div class="duo" style="margin-top:9px">
       <button class="btn gho" id="fOutro">Usar outro arquivo</button>
       <button class="btn gho" id="fDescartar">Descartar</button></div>`:""}
@@ -9286,6 +10128,40 @@ Volume do prisma">${esc(F.habs)}</textarea>
   ["fCod","fTit","fNq","fNo","fGab","fHab","fPo","fPd","fPer"].forEach(id=>{
     const el=$("#"+id); el.oninput=sinc; el.onchange=sinc; });
   sinc();
+  /* tipo da avaliação: o formulário é redesenhado, mas o que já foi digitado
+     fica (sinc() acabou de gravar em F) */
+  const trocarTipo=final=>{
+    sinc();
+    F.final=final;
+    if(final){
+      if(!F.titulo) F.titulo="Recuperação anual final";
+      if(!F.codigo) F.codigo=String(arqSeguro(t.nome)||"TURMA").toUpperCase()+"-REC-FINAL";
+      F.per=calendario(t).qtd;
+      if(!Array.isArray(F.recuperacao)||!F.recuperacao.length){
+        const anuais=mediasAnuaisDe(t,casaDisc);
+        F.recuperacao=(t.alunos||[]).filter(ativo)
+          .filter(a=>anuais[a.numero]!=null&&anuais[a.numero]<6).map(a=>String(a.numero));
+      }
+    }else{
+      if(F.titulo==="Recuperação anual final") F.titulo="";
+      F.recuperacao=null; F.per=ultimoPeriodo;
+    }
+    telaNovaProva(box);
+  };
+  if($("#tpNormal")) $("#tpNormal").onclick=()=>{ if(F.final) trocarTipo(false); };
+  if($("#tpFinal")) $("#tpFinal").onclick=()=>{ if(!F.final) trocarTipo(true); };
+  const caixasFin=()=>Array.from(box.querySelectorAll("[data-fin]"));
+  const lerFin=()=>{ F.recuperacao=caixasFin().filter(c=>c.checked).map(c=>c.dataset.fin);
+    if($("#fFinalN")) $("#fFinalN").textContent=F.recuperacao.length; };
+  caixasFin().forEach(c=>c.onchange=lerFin);
+  if($("#fTodos")) $("#fTodos").onclick=()=>{ caixasFin().forEach(c=>c.checked=true); lerFin(); };
+  if($("#fNinguem")) $("#fNinguem").onclick=()=>{ caixasFin().forEach(c=>c.checked=false); lerFin(); };
+  if($("#fSugerir")) $("#fSugerir").onclick=()=>{
+    const anuais=mediasAnuaisDe(t,casaDisc);
+    if(!Object.keys(anuais).length){
+      alert("Ainda não há notas corrigidas nesta disciplina para calcular a média do ano."); return; }
+    caixasFin().forEach(c=>{ const m=anuais[c.dataset.fin]; c.checked=(m!=null&&m<6); });
+    lerFin(); };
   $("#mVolta").onclick=()=>{ if(F.vindoDeArquivo) descartarLeitura();
     const volta=F.substitui; substituindo=null; casaForm=null;
     if(volta){ casaProva=volta; casaNivel="prova"; } else casaNivel="provas";
@@ -9304,8 +10180,8 @@ Volume do prisma">${esc(F.habs)}</textarea>
     descartarLeitura(); casaProva=null; casaNivel="ler"; montarCasa(); };
   if($("#fOutro")) $("#fOutro").onclick=()=>{
     descartarLeitura(); casaForm=null; casaProva=null; casaNivel="ler"; montarCasa(); };
-  if($("#fDescartar")) $("#fDescartar").onclick=()=>{
-    if(!confirm(F.substitui?"Descartar e manter a prova atual como está?":"Descartar a prova lida do arquivo?")) return;
+  if($("#fDescartar")) $("#fDescartar").onclick=async ()=>{
+    if(!(_cr=confirma(F.substitui?"Descartar e manter a prova atual como está?":"Descartar a prova lida do arquivo?"),_cr&&_cr.then?await _cr:_cr)) return;
     const volta=F.substitui; descartarLeitura(); substituindo=null; casaForm=null;
     if(volta){ casaProva=volta; casaNivel="prova"; } else casaNivel="provas";
     montarCasa(); };
@@ -9313,6 +10189,8 @@ Volume do prisma">${esc(F.habs)}</textarea>
     sinc();
     if(F.gab.length!==F.nq){ alert("O gabarito precisa ter exatamente "+F.nq+" letras. Faltam "+(F.nq-F.gab.length)+"."); return; }
     if(!F.codigo){ alert("Dê um código à prova (ex.: 3A-AV2)."); return; }
+    if(F.final && !(F.recuperacao||[]).length){
+      alert("Marque pelo menos um estudante para a recuperação anual final."); return; }
     const habs=F.habs.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
     const p={id:uid("p"),turma:t.id,disciplina:casaDisc,codigo:F.codigo,titulo:F.titulo,
       nq:F.nq,no:F.no,gabC:F.gab,habs,pontosObj:F.po,pontosDisc:F.pd,periodo:F.per||1,
@@ -9323,6 +10201,7 @@ Volume do prisma">${esc(F.habs)}</textarea>
       p.recuperacao=F.recuperacao.slice();
       if(F.recuperacaoDe) p.recuperacaoDe=F.recuperacaoDe;
     }
+    if(F.final){ p.final=true; p.periodo=calendario(t).qtd; }
     if(F.vindoDeArquivo && iaTexto){
       const lidas=lerQuestoes(iaTexto);
       p.questoes=lidas.questoes.slice(0,p.nq).map((q,i)=>({enunciado:q.enunciado,
@@ -9345,7 +10224,7 @@ Volume do prisma">${esc(F.habs)}</textarea>
       }
       substituindo=null;
     }
-    E.provas.push(p); ultimoPeriodo=p.periodo; casaForm=null; ativar(p.id);
+    E.provas.push(p); if(!p.final) ultimoPeriodo=p.periodo; casaForm=null; ativar(p.id);
     casaProva=p.id; casaNivel="prova"; montarCasa();
   };
 }
@@ -9364,6 +10243,7 @@ async function iniciar(){
     width:{ideal:1920},height:{ideal:1440}},audio:false});
   }catch(e){ faixa("Câmera indisponível","Use “Usar foto” ou a aba Manual",true);
     $("#acoes2").style.display="flex"; return; }
+  prepararSom();
   video.srcObject=stream; await video.play();
   rodando=true; hist=[]; travado=null; alunoQR=null; semQR=0; semCartao=0;
   $("#acoes").innerHTML=""; $("#acoes2").style.display="flex"; $("#grade").hidden=false;
@@ -9377,7 +10257,7 @@ function parar(){
   $("#acoes").innerHTML='<button class="btn" id="bIniciar">Iniciar câmera</button>';
   $("#bIniciar").onclick=iniciar;
   const p=provaAtiva();
-  faixa("Câmera parada", p?resDa(p.id).length+" cartões salvos":"Escolha uma prova");
+  faixa("Câmera parada", p?textoProgresso(p):"Escolha uma prova");
 }
 function faixa(t,s,al){ $("#ftit").textContent=t; $("#fsub").textContent=s;
   $("#dot").style.background=al?"var(--coral)":(travado?"var(--mint)":"var(--amber)"); }
@@ -9666,10 +10546,10 @@ function pintar(quad,w,h){
   if(!quad) return;
   const e=Math.max(r.width/w,r.height/h), ox=(r.width-w*e)/2, oy=(r.height-h*e)/2;
   ctx.beginPath(); quad.forEach(([x,y],i)=>ctx[i?"lineTo":"moveTo"](x*e+ox,y*e+oy));
-  ctx.closePath(); ctx.strokeStyle=travado?"#34D399":"#F97316"; ctx.lineWidth=3.5;
+  ctx.closePath(); ctx.strokeStyle=travado?"#60A5FA":"#FF5468"; ctx.lineWidth=3.5;
   ctx.setLineDash(travado?[]:[13,9]); ctx.stroke(); ctx.setLineDash([]);
   quad.forEach(([x,y])=>{ ctx.beginPath(); ctx.arc(x*e+ox,y*e+oy,6,0,6.2832);
-    ctx.fillStyle=travado?"#34D399":"#F97316"; ctx.fill(); });
+    ctx.fillStyle=travado?"#60A5FA":"#FF5468"; ctx.fill(); });
 }
 function desenhaGrade(R,lk){
   const g=$("#grade");
@@ -9684,12 +10564,90 @@ function desenhaGrade(R,lk){
 }
 
 /* ═════════ 7. CONFERÊNCIA ═════════ */
+
+/* ═══════════════════════════════════════════════════════════════════
+   CORREÇÃO MAIS FLUIDA (v110) — só acrescenta; a leitura do cartão e o
+   cálculo da nota não são tocados.
+   ═══════════════════════════════════════════════════════════════════ */
+const CHAVE_SOM="dbm_som", CHAVE_AUTO="dbm_auto_salvar";
+const somLigado=()=>guarda.ler(CHAVE_SOM)!=="0";            // padrão: ligado
+const autoSalvarLigado=()=>guarda.ler(CHAVE_AUTO)==="1";    // padrão: desligado
+let audioCtx=null;
+function prepararSom(){            // chamado num toque do professor (exigência do iOS)
+  try{
+    if(!audioCtx){ const AC=window.AudioContext||window.webkitAudioContext; if(AC) audioCtx=new AC(); }
+    if(audioCtx&&audioCtx.state==="suspended") audioCtx.resume();
+  }catch(e){}
+}
+/* leu = dois toques curtos agudos; salvou = um toque; atenção = um grave */
+function bip(tipo){
+  if(!somLigado()||!audioCtx) return;
+  try{
+    const notas=tipo==="leu"?[[880,0,.09],[1175,.11,.09]]:tipo==="salvou"?[[1320,0,.12]]:[[220,0,.22]];
+    notas.forEach(([f,t0,d])=>{
+      const o=audioCtx.createOscillator(), g=audioCtx.createGain(), t=audioCtx.currentTime+t0;
+      o.type="sine"; o.frequency.value=f; o.connect(g); g.connect(audioCtx.destination);
+      g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.25,t+0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001,t+d); o.start(t); o.stop(t+d+0.02); });
+  }catch(e){}
+}
+/* quem já foi e quem falta — para a câmera dizer "27 de 39 · faltam 04, 11…" */
+function progressoDaProva(p){
+  const t=p&&!ehCaderno(p)?turmaDe(p.turma):null; if(!t) return null;
+  let quem=[]; try{ quem=alunosDaProva(t,p); }catch(e){ return null; }
+  const feitos=resDa(p.id);
+  const faltam=quem.filter(a=>!feitos.some(r=>r.numero===a.numero)).map(a=>a.numero);
+  return {total:quem.length, feitos:quem.length-faltam.length, faltam};
+}
+function textoProgresso(p){
+  if(!p) return "Nenhuma prova selecionada";
+  const g=progressoDaProva(p);
+  if(!g||!g.total) return resDa(p.id).length+" cartões salvos";
+  let s=g.feitos+" de "+g.total+" corrigidos";
+  if(!g.faltam.length) return s+" · completo";
+  return s+" · faltam "+(g.faltam.length<=8?g.faltam.join(", "):g.faltam.slice(0,6).join(", ")+" +"+(g.faltam.length-6));
+}
+let autoTimer=null;
+function cancelarAutoSalvar(){
+  if(autoTimer){ clearTimeout(autoTimer); autoTimer=null; }
+  const b=$("#autoBarra"); if(b) b.remove();
+}
+/* leitura "segura" = nenhuma marcação duvidosa, nenhum recado, cartão ainda
+   não corrigido e sem parte escrita para digitar */
+function leituraSegura(){
+  const p=provaAtiva(); if(!p||!atual||!alunoQR) return false;
+  const t=turmaDe(p.turma);
+  const vig=gabaritoVigente(t?t.nome:alunoQR.turma,alunoQR.numero,alunoQR.gab);
+  if(!vig.gab||vig.divergem.length) return false;
+  if(p.origemQR&&!p.simulado) return false;
+  if(atual.mark.some(m=>m!=="OK")) return false;
+  if(atual.R.some(r=>r===null)) return false;      // branco pode ser leitura falha
+  if(pontosDisc(p)>0) return false;
+  if(E.res.some(a=>a.prova===p.id&&a.numero===alunoQR.numero)) return false;
+  return true;
+}
+const SEGUNDOS_AUTO=2;
+function agendarAutoSalvar(){
+  cancelarAutoSalvar();
+  if(!autoSalvarLigado()||!leituraSegura()) return;
+  const barra=document.createElement("div"); barra.id="autoBarra"; barra.className="diag";
+  barra.style.cssText="margin:12px 0 0";
+  barra.innerHTML='<b>Salvando sozinho…</b>Toque em qualquer questão ou em Descartar para cancelar.'+
+    '<div style="height:5px;border-radius:3px;background:var(--slate);overflow:hidden;margin-top:8px">'+
+    '<div id="autoFio" style="height:100%;width:0;background:var(--orange);transition:width '+SEGUNDOS_AUTO+'s linear"></div></div>';
+  const alvo=$("#bSalvar").parentNode; alvo.parentNode.insertBefore(barra,alvo);
+  requestAnimationFrame(()=>{ const f=$("#autoFio"); if(f) f.style.width="100%"; });
+  autoTimer=setTimeout(()=>{ autoTimer=null; if(atual&&alunoQR) $("#bSalvar").click(); },SEGUNDOS_AUTO*1000);
+}
+
 let atual=null;
 function travar(L){
   travado=true; atual={R:L.R.slice(),mark:L.mark.slice()};
   desenhaGrade(L.R,true); pintar(ultimoQuad,tmp.width,tmp.height);
   if(navigator.vibrate) try{navigator.vibrate(55);}catch(e){}
+  bip("leu");
   montarPainel();
+  agendarAutoSalvar();
 }
 let notaDiscAtual=0;
 function atualizarNotaTopo(){
@@ -9756,15 +10714,22 @@ function montarPainel(){
 }
 $("#bDescartar").onclick=()=>fecharPainel();
 $("#bSalvar").onclick=()=>{
-  registrar({numero:alunoQR.numero,nome:alunoQR.nome,gab:alunoQR.gab,
+  cancelarAutoSalvar();
+  const reg=registrar({numero:alunoQR.numero,nome:alunoQR.nome,gab:alunoQR.gab,
              R:atual.R,origem:"auto",notaDisc:notaDiscAtual});
-  fecharPainel(); };
-function fecharPainel(){
+  if(reg) bip("salvou");
+  fecharPainel(reg); };
+/* qualquer toque no painel (corrigir uma questão, etc.) cancela o salvar sozinho */
+$("#painel").addEventListener("click",ev=>{ if(autoTimer && ev.target.id!=="bSalvar") cancelarAutoSalvar(); },true);
+function fecharPainel(reg){
+  cancelarAutoSalvar();
   $("#painel").classList.remove("on");
   atual=null; travado=null; hist=[]; alunoQR=null; semQR=0; notaDiscAtual=0;
   desenhaGrade(null,false);
   const p=provaAtiva();
-  faixa("Pronto para o próximo", (p?resDa(p.id).length:0)+" cartões salvos");
+  if(reg&&p) faixa("✓ "+primeiroNome(reg.nome||("nº "+reg.numero))+" · nota "+
+      reg.nota.toFixed(1).replace(".",","), textoProgresso(p));
+  else faixa("Pronto para o próximo", textoProgresso(p));
 }
 
 /* ═════════ 8. CORREÇÃO MANUAL ═════════ */
@@ -9847,7 +10812,7 @@ function pintarSeletor(idCaixa, aoTrocar){
     <div class="cor">
       <div class="t1">${atual?esc(tAtual.nome)+" · "+esc(atual.codigo):"Escolher prova"}</div>
       <div class="t2">${atual?esc(rotuloProva(atual))+" · "+
-        esc(atual.titulo||nomePeriodo(tAtual,atual.periodo||1)):"Nenhuma prova selecionada"}</div>
+        esc(atual.titulo||rotuloPeriodoProva(tAtual,atual)):"Nenhuma prova selecionada"}</div>
     </div><span class="ch">${aberto?"⌃":"⌄"}</span></button>`;
 
   if(aberto){
@@ -9864,7 +10829,7 @@ function pintarSeletor(idCaixa, aoTrocar){
             <div class="cor"><div class="t1" style="font-size:13.5px">${esc(t.nome)} · ${esc(pr.codigo)}</div>
             <div class="t2">${esc(rotuloProva(pr))} · ${ehCaderno(pr)
               ?(simuladoDe(pr.simulado)||{ano:""}).ano
-              :esc(nomePeriodo(t,pr.periodo||1))} ·
+              :esc(rotuloPeriodoProva(t,pr))} ·
               ${n}${tot?" de "+tot:""} corrigidos</div></div>
             <span class="ch">›</span></button>`;
         });
@@ -9893,7 +10858,7 @@ function pintarSeletores(){
   if($("#lerSel")) pintarSeletor("lerSel", ()=>{ pintarSeletores();
     const p=provaAtiva();
     faixa(p?("Pronto — "+(p.titulo||p.codigo)):"Escolha a prova",
-          p?(resDa(p.id).length+" cartões salvos"):"Nenhuma prova selecionada"); });
+          p?textoProgresso(p):"Nenhuma prova selecionada"); });
   if($("#manSel")) pintarSeletor("manSel", ()=>{ pintarSeletores(); montarManual(); });
 }
 
@@ -9917,7 +10882,10 @@ function migalhaNotas(){
   if(e) partes.push(`<button data-volta="escola">${esc(e.curto||e.nome)}</button>`);
   if(t) partes.push(`<button data-volta="turma">${esc(t.nome)}</button>`);
   if(t&&notaNav.disc) partes.push(`<button data-volta="disc">${esc(nomeDisc(t,notaNav.disc))}</button>`);
-  if(t&&notaNav.per) partes.push(`<button data-volta="per">${esc(nomePeriodo(t,notaNav.per))}</button>`);
+  const pAberta=notaNav.prova?provaDe(notaNav.prova):null;
+  if(t&&notaNav.per&&pAberta&&pAberta.final)
+    partes.push(`<button data-volta="disc">Recuperação anual final</button>`);
+  else if(t&&notaNav.per) partes.push(`<button data-volta="per">${esc(nomePeriodo(t,notaNav.per))}</button>`);
   if(!partes.length) return "";
   return `<div class="migalha">${partes.join('<span>›</span>')}</div>`;
 }
@@ -9952,6 +10920,7 @@ function pintarResultados(){
   const sel=$("#resSel"), lista=$("#resLista");
   if(!sel||!lista) return;
   $("#resAcoes").hidden=true;
+  $("#bPdfNotas").hidden=true;
 
   const pa=provaAtiva();
   const nAtiva=pa?resDa(pa.id).length:0;
@@ -10030,7 +10999,17 @@ function pintarResultados(){
         <div class="t2">${ps.length} prova${ps.length===1?"":"s"} ·
           ${corr} nota${corr===1?"":"s"} lançada${corr===1?"":"s"}</div>
         </div><span class="ch">›</span></button>`;}).join("");
-    const fora=provasDe(t.id,N.disc).filter(x=>!periodosDe(t).includes(x.periodo||1));
+    const fins=finaisDe(t.id,N.disc);
+    if(fins.length){
+      h+=`<div class="rot" style="margin-top:14px;color:var(--coral)">Recuperação anual final</div>`+
+        fins.map(pr=>{
+          const n=resDa(pr.id).length, tot=alunosDaProva(t,pr).length;
+          return `<button class="item ${pr.id===E.ativa?"sel":""}" data-fin="${pr.id}"><div class="cor">
+            <div class="t1">${esc(pr.titulo||pr.codigo)}</div>
+            <div class="t2">${esc(pr.codigo)} · ${n} de ${tot} corrigido${tot===1?"":"s"} — fora da média dos períodos</div>
+            </div><span class="ch">›</span></button>`; }).join("");
+    }
+    const fora=provasDe(t.id,N.disc).filter(x=>!x.final && !periodosDe(t).includes(x.periodo||1));
     if(fora.length) h+=`<div class="diag" style="margin-top:10px"><b>Fora do calendário</b>
       ${fora.length} prova(s) desta disciplina estão em períodos que a turma não usa mais.
       Elas continuam guardadas — abra a turma na aba Turmas para vê-las.</div>`;
@@ -10048,6 +11027,7 @@ function pintarResultados(){
     if($("#irSim")) $("#irSim").onclick=()=>{
       casaTurma=t.id; casaNivel="simulados"; montarCasa(); irPara("casa"); };
     lista.querySelectorAll("[data-per]").forEach(b=>b.onclick=()=>irNotas("per",+b.dataset.per));
+    lista.querySelectorAll("[data-fin]").forEach(b=>b.onclick=()=>ativar(b.dataset.fin));
     return;
   }
 
@@ -10089,7 +11069,8 @@ function pintarResultados(){
           <div><div class="v">${F.linhas.filter(L=>L.faltam).length}</div><div class="l">Com pendência</div></div>
         </div>`;
       }
-      h+=`<button class="btn sec" id="bCsvPer" style="margin-top:14px">Baixar CSV do período</button>
+      h+=`<div class="duo" style="margin-top:14px"><button class="btn" id="bPdfPer">Baixar PDF do período</button>
+        <button class="btn sec" id="bCsvPer">Baixar CSV</button></div>
         <p class="hint">Cada prova entra na média convertida para a escala de 0 a 10, mesmo
           valendo pontuação diferente. Provas sem correção não contam.</p>`;
     }else if(F.ps.length){
@@ -10098,6 +11079,7 @@ function pintarResultados(){
     lista.innerHTML=h;
     lista.querySelectorAll("[data-pr]").forEach(b=>b.onclick=()=>{
       ativar(b.dataset.pr); irNotas("prova",b.dataset.pr); });
+    if($("#bPdfPer")) $("#bPdfPer").onclick=()=>pdfNotasDoPeriodo(t,N.disc,N.per);
     if($("#bCsvPer")) $("#bCsvPer").onclick=()=>{
       const e=escolaDe(t.escola)||{curto:""};
       const cab=["escola","turma","disciplina","periodo","numero","aluno",
@@ -10125,10 +11107,10 @@ function pintarResultados(){
   sel.innerHTML=migalhaNotas()+
     `<button class="item" id="resVoltaPer" style="margin-bottom:10px"><div class="cor">
       <div class="t1">${esc(p.titulo||p.codigo)}</div>
-      <div class="t2">${esc(p.codigo)} · ${esc(nomePeriodo(t,p.periodo||1))} — toque para ver o período inteiro</div>
+      <div class="t2">${esc(p.codigo)} · ${p.final?"Recuperação anual final — toque para voltar à lista":esc(nomePeriodo(t,p.periodo||1))+" — toque para ver o período inteiro"}</div>
       </div><span class="ch">⌃</span></button>`;
   ligarMigalha();
-  $("#resVoltaPer").onclick=()=>irNotas("per",N.per);
+  $("#resVoltaPer").onclick=()=>p.final?irNotas("disc",N.disc):irNotas("per",N.per);
 
   const matriculados=alunosDaProva(t,p);
   const notas=resDa(p.id);
@@ -10142,6 +11124,7 @@ function pintarResultados(){
   const feitos=notas.length, total=matriculados.length;
   $("#pill").hidden=!feitos; $("#pill").textContent=feitos;
   $("#resAcoes").hidden=!feitos;
+  $("#bPdfNotas").hidden=!feitos;
 
   /* Notas conferidas com uma regra de gabarito anterior. Não é preciso
      reescanear nada: as marcações do papel continuam válidas, só a
@@ -10216,10 +11199,15 @@ function pintarResultados(){
     d.querySelector("[data-ed]").onclick=()=>{
       manAluno=a.numero; manR=a.R.slice(); manDisc=a.notaDisc||0;
       montarManual(); irPara("man"); };
-    d.querySelector("[data-rm]").onclick=()=>{
-      if(!confirm("Remover a nota de "+a.nome+"?")) return;
+    d.querySelector("[data-rm]").onclick=async ()=>{
+      if(!(_cr=confirma("Remover a nota de "+a.nome+"?"),_cr&&_cr.then?await _cr:_cr)) return;
+      const removida=a;
       E.res=E.res.filter(x=>chave(x)!==chave(a)); salvar();
-      pintarResultados(); pintarDesempenho(); };
+      pintarResultados(); pintarDesempenho();
+      avisarComDesfazer("Nota de "+a.nome+" removida.",()=>{
+        if(E.res.some(x=>chave(x)===chave(removida))) return;
+        E.res.push(removida); salvar(); pintarResultados(); pintarDesempenho(); montarManual();
+        avisar("Nota de "+a.nome+" de volta.",{erro:false}); }); };
   });
 }
 
@@ -10351,6 +11339,129 @@ function baixarRelatorio(A,s){
       String(a.acertos).padStart(2)+"/"+p.nq+"   errou: "+(a.erradas.join(",")||"—")));
   baixar(lin.join("\r\n"),`relatorio_${t.nome}_${p.codigo}.txt`,"text/plain");
 }
+/* ═══════════════════════════════════════════════════════════════════
+   PDF DAS NOTAS
+   Depois de cada avaliação (e de cada período) o professor leva um
+   documento que se explica sozinho. O desenho mora em notas-pdf.js; aqui
+   só se montam as SEÇÕES a partir do estado — e nada é gravado: gerar o
+   PDF não mexe em prova, nota nem cadastro.
+   ═══════════════════════════════════════════════════════════════════ */
+const AZUL_PDF=[29,78,216], VERM_PDF=[200,30,45];
+const arqSeguro=x=>String(x||"").normalize("NFD").replace(/[̀-ͯ]/g,"")
+  .replace(/[^\w.-]+/g,"-").replace(/-+/g,"-").replace(/^-|-$/g,"");
+const hojeISO=()=>new Date().toISOString().slice(0,10);
+const ehFinal=p=>!!(p&&p.final);
+const seloDaProva=p=>ehFinal(p)?"RECUPERAÇÃO ANUAL FINAL":(ehRecuperacao(p)?"RECUPERAÇÃO":"");
+
+function secaoDeNotasDaProva(p){
+  const t=turmaDe(p.turma); if(!t) return null;
+  const e=escolaDe(t.escola)||{nome:"",curto:""};
+  const nf=r=>(r.nota!=null?r.nota:notaFinal(p,r));
+  const feitos={}; resDa(p.id).forEach(r=>feitos[r.numero]=r);
+  const quem=alunosDaProva(t,p);
+  const L=quem.map(a=>({numero:a.numero,nome:a.nome,res:feitos[a.numero]||null}))
+    .concat(resDa(p.id).filter(r=>!quem.some(a=>a.numero===r.numero))
+      .map(r=>({numero:r.numero,nome:r.nome,res:r,fora:true})))
+    .sort((x,y)=>ordNum(x.numero,y.numero));
+  const max=notaMaxima(p), temEsc=pontosDisc(p)>0;
+  const f1=NotasPdf.nota1;
+  const feitosN=L.filter(x=>x.res).length;
+  const finais=L.filter(x=>x.res).map(x=>nf(x.res));
+  const media=finais.length?finais.reduce((s,v)=>s+v,0)/finais.length:null;
+  const acima=finais.filter(v=>max&&10*v/max>=6).length;
+  const colunas=[{t:"Nº",w:11},{t:"Estudante",w:temEsc?62:78,b:true},
+    {t:"Acertos",w:20,al:"c"}];
+  if(temEsc) colunas.push({t:"Objetiva",w:18,al:"r"},{t:"Escrita",w:18,al:"r"});
+  colunas.push({t:"Nota"+(max!==10?" (de "+f1(max)+")":""),w:24,al:"r",b:true},
+    {t:"Situação",w:0});
+  const usado=colunas.reduce((s,c)=>s+c.w,0); colunas[colunas.length-1].w=182-usado;
+  const linhas=L.map(x=>{
+    const r=x.res;
+    const base=[x.numero,x.nome];
+    if(!r){ base.push("-"); if(temEsc) base.push("-","-"); base.push("-",
+      "Não corrigido"); return base; }
+    base.push(r.acertos+"/"+p.nq);
+    if(temEsc) base.push(f1(pontosObj(p)*r.acertos/p.nq),f1(r.notaDisc||0));
+    base.push(f1(nf(r)), x.fora?"Transferido":(r.origem==="manual"?"Lançado à mão":"Corrigido"));
+    return base;
+  });
+  const iNota=colunas.length-2;
+  return {
+    titulo:(p.titulo||p.codigo||"Avaliação"),
+    selo:seloDaProva(p),
+    meta:[["Escola",e.nome||e.curto],["Turma",t.nome],
+      ["Disciplina",nomeDisc(t,p.disciplina)],["Código",p.codigo],
+      ["Período",ehFinal(p)?"Ano letivo":nomePeriodo(t,p.periodo||1)],
+      ["Questões",p.nq+" · A a "+LETRAS_ATE(p.no)]],
+    kpis:[{v:feitosN+" de "+L.length,l:"Corrigidos"},
+          {v:f1(media),l:"Média da turma",cor:media!=null&&max&&10*media/max<6?VERM_PDF:AZUL_PDF},
+          {v:finais.length?f1(Math.max(...finais)):"-",l:"Maior nota"},
+          {v:finais.length?f1(Math.min(...finais)):"-",l:"Menor nota"},
+          {v:acima+" de "+finais.length,l:"Com 6,0 ou mais"}],
+    colunas, linhas,
+    cor:(lin,k)=>{
+      if(k!==iNota) return lin[lin.length-1]==="Não corrigido"?[140,148,160]:null;
+      const v=parseFloat(String(lin[k]).replace(",","."));
+      if(isNaN(v)) return [140,148,160];
+      return max&&10*v/max>=6?AZUL_PDF:VERM_PDF; },
+    nota:"Nota em azul: 60% ou mais da nota máxima. Em vermelho: abaixo disso."+
+      (ehFinal(p)?" Esta avaliação é só dos estudantes convocados para a recuperação anual final e não entra na média de nenhum "+(calendario(t).tipo==="trimestre"?"trimestre":"bimestre")+".":
+       (ehRecuperacao(p)?" Avaliação de recuperação: só os estudantes indicados fazem esta prova.":""))
+  };
+}
+
+function secaoDeNotasDoPeriodo(t,did,per){
+  const F=fechamentoDe(t,did,per);
+  if(!F.comNota.length) return null;
+  const e=escolaDe(t.escola)||{nome:"",curto:""};
+  const f1=NotasPdf.nota1, np=F.comNota.length;
+  const wCol=Math.max(13,Math.min(24,Math.floor(((182-11-60-20)/np)*10)/10));
+  const colunas=[{t:"Nº",w:11},{t:"Estudante",w:182-11-20-np*wCol,b:true}]
+    .concat(F.comNota.map(p=>({t:String(p.codigo||"").slice(0,12),w:wCol,al:"r"})))
+    .concat([{t:"Média",w:20,al:"r",b:true}]);
+  const linhas=F.linhas.map(Ln=>[Ln.aluno.numero,Ln.aluno.nome,
+    ...Ln.notas.map(n=>n==null?"-":f1(n)), Ln.media==null?"-":f1(Ln.media)]);
+  const medias=F.linhas.map(Ln=>Ln.media).filter(x=>x!=null);
+  const m=medias.length?medias.reduce((s,v)=>s+v,0)/medias.length:null;
+  return {
+    titulo:"Fechamento · "+nomePeriodo(t,per),
+    meta:[["Escola",e.nome||e.curto],["Turma",t.nome],
+      ["Disciplina",nomeDisc(t,did)],["Provas",F.comNota.map(p=>p.codigo).join(", ")]],
+    kpis:[{v:f1(m),l:"Média da turma",cor:m!=null&&m<6?VERM_PDF:AZUL_PDF},
+          {v:medias.filter(x=>x>=6).length+" de "+medias.length,l:"Com 6,0 ou mais"},
+          {v:String(F.linhas.filter(Ln=>Ln.faltam).length),l:"Com pendência"}],
+    colunas, linhas,
+    cor:(lin,k)=>{ if(k<2) return null; const v=parseFloat(String(lin[k]).replace(",","."));
+      if(isNaN(v)) return [140,148,160];
+      return (k===lin.length-1)?(v>=6?AZUL_PDF:VERM_PDF):null; },
+    nota:"Cada prova entra na média convertida para a escala de 0 a 10, mesmo valendo "+
+      "pontuação diferente. Provas sem correção não contam. Média em azul: 6,0 ou mais."
+  };
+}
+
+function baixarPdfNotas(secoes, nome){
+  const lista=(secoes||[]).filter(Boolean);
+  if(typeof NotasPdf!=="object"||!window.jspdf){
+    alert("O PDF das notas não está disponível: falta o arquivo notas-pdf.js. "+
+          "Envie todos os arquivos do app e recarregue."); return false; }
+  if(!lista.length){ alert("Ainda não há notas para colocar no PDF."); return false; }
+  try{
+    const doc=NotasPdf.montarPdfNotas(window.jspdf.jsPDF,lista,
+      {professor:lerProfessor(),versao:VERSAO_APP,tituloDoc:"Notas"});
+    doc.save(nome); return true;
+  }catch(err){ console.error(err); alert("Não consegui montar o PDF das notas."); return false; }
+}
+function pdfNotasDaProva(p){
+  const sec=secaoDeNotasDaProva(p), t=p&&turmaDe(p.turma);
+  if(!sec) return false;
+  return baixarPdfNotas([sec],"notas_"+arqSeguro(t.nome)+"_"+arqSeguro(p.codigo)+"_"+hojeISO()+".pdf");
+}
+function pdfNotasDoPeriodo(t,did,per){
+  const sec=secaoDeNotasDoPeriodo(t,did,per);
+  return baixarPdfNotas([sec],"notas_"+arqSeguro(t.nome)+"_"+arqSeguro(nomeDisc(t,did))+"_"+
+    per+"o-periodo_"+hojeISO()+".pdf");
+}
+
 function baixar(txt,nome,tipo){
   const u=URL.createObjectURL(new Blob(["\uFEFF"+txt],{type:tipo+";charset=utf-8"}));
   const a=document.createElement("a"); a.href=u; a.download=nome; a.click();
@@ -10379,15 +11490,21 @@ $("#bCsv").onclick=()=>{
   baixar([cab.join(";"),...lin].join("\r\n"),
     `notas_${t.nome}_${p.codigo}_${new Date().toISOString().slice(0,10)}.csv`,"text/csv");
 };
-$("#bZerar").onclick=()=>{
+$("#bPdfNotas").onclick=()=>{ const p=provaAtiva(); if(p) pdfNotasDaProva(p); };
+$("#bZerar").onclick=async ()=>{
   const p=provaAtiva(); if(!p) return;
   const n=resDa(p.id).length;
-  if(!confirm("Apagar os "+n+" resultados desta prova? A prova e a turma continuam.")) return;
+  if(!(_cr=confirma("Apagar os "+n+" resultados desta prova? A prova e a turma continuam."),_cr&&_cr.then?await _cr:_cr)) return;
+  const apagadas=E.res.filter(r=>r.prova===p.id);
   E.res=E.res.filter(r=>r.prova!==p.id); salvar();
-  pintarResultados(); pintarDesempenho(); montarManual(); };
+  pintarResultados(); pintarDesempenho(); montarManual();
+  avisarComDesfazer(n+" resultado"+(n===1?"":"s")+" apagado"+(n===1?"":"s")+".",()=>{
+    apagadas.forEach(x=>{ if(!E.res.some(y=>chave(y)===chave(x))) E.res.push(x); });
+    salvar(); pintarResultados(); pintarDesempenho(); montarManual();
+    avisar("Resultados de volta.",{erro:false}); }); };
 
 /* ═════════ 11. FOTO E NAVEGAÇÃO ═════════ */
-$("#bFoto").onclick=()=>$("#arq").click();
+$("#bFoto").onclick=()=>{ prepararSom(); $("#arq").click(); };
 $("#arq").onchange=e=>{
   const f=e.target.files[0]; if(!f) return;
   const im=new Image();
@@ -10408,18 +11525,326 @@ $("#arq").onchange=e=>{
     ultimoQuad=quad; travar(L); };
   im.src=URL.createObjectURL(f); e.target.value=""; };
 
+
+/* ═══════════════════════════════════════════════════════════════════
+   INÍCIO — o menu que abre com o app
+   Só ENCAMINHA: cada toque chama as mesmas telas que já existiam
+   (irPara, casaNivel, ativar). Nada aqui grava dados da prova.
+   ═══════════════════════════════════════════════════════════════════ */
+const TEMA_CHAVE="dbm_tema";
+const lerTema=()=>{ const t=guarda.ler(TEMA_CHAVE); return t==="claro"||t==="escuro"?t:"auto"; };
+function aplicarTema(t){
+  t=t||lerTema();
+  const r=document.documentElement;
+  if(t==="auto") r.removeAttribute("data-tema"); else r.setAttribute("data-tema",t);
+}
+function trocarTema(t){
+  if(!t){ const o=["auto","claro","escuro"]; t=o[(o.indexOf(lerTema())+1)%3]; }
+  guarda.esc(TEMA_CHAVE,t); aplicarTema(t);
+  if(document.querySelector("#v-ini.on")) montarInicio();
+}
+const NOME_TEMA={auto:"Automático",claro:"Claro",escuro:"Escuro"};
+let viaIni=false;          // a Configuração foi aberta pelo Início: o “voltar” volta para ele
+let iniMaisAberto=false;
+
+const semAcento=s=>String(s==null?"":s).normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
+
+/* O que a busca sabe achar: funções do app + o que o professor cadastrou. */
+function atalhosDoApp(){
+  const abrirCasa=(nivel,pre)=>()=>{ if(pre) pre(); casaProva=null; casaNivel=nivel; irPara("casa"); };
+  const cfg=()=>{ viaIni=true; casaProva=null; casaNivel="config"; irPara("casa"); };
+  const A=[
+    {t:"Turmas e provas",s:"Escolher turma, criar ou abrir prova",k:"turma prova avaliacao nova criar gerar pdf cartao",ir:abrirCasa("turmas")},
+    {t:"Ler cartões com a câmera",s:"Corrigir as folhas de resposta",k:"camera corrigir ler cartao folha scanner qr",ir:()=>irPara("ler")},
+    {t:"Correção manual",s:"Marcar as respostas à mão",k:"manual digitar marcar gabarito corrigir",ir:()=>irPara("man")},
+    {t:"Notas e resultados",s:"Notas por prova, período e disciplina",k:"nota resultado media boletim csv pdf fechamento periodo bimestre",ir:()=>irPara("res")},
+    {t:"Análise de desempenho",s:"Acertos por questão, descritor e turma",k:"analise desempenho grafico descritor habilidade saepe acerto",ir:()=>irPara("des")},
+    {t:"Simulados SAEPE",s:"Pela turma e disciplina",k:"simulado saepe saeb caderno descritor",ir:abrirCasa("turmas")},
+    {t:"Escolas, turmas e disciplinas",s:"Cadastro e calendário",k:"cadastro escola turma disciplina calendario bimestre trimestre estudantes alunos",ir:()=>{ voltaPara.cadastro="turmas"; casaProva=null; casaNivel="cadastro"; irPara("casa"); }},
+    {t:"Configurações",s:"Seu nome, chave de IA, cópia de segurança",k:"configuracao config nome professor chave api ia modelo versao atualizar",ir:cfg},
+    {t:"Baixar cópia de segurança",s:"Um arquivo com tudo o que está no app",k:"backup copia seguranca baixar exportar salvar",ir:()=>baixarBackup()},
+    {t:"Restaurar cópia de segurança",s:"Voltar um backup para o app",k:"restaurar backup importar copia juntar",ir:cfg},
+    {t:"Uso sem internet",s:"Verificar se o app abre offline",k:"offline internet cache sem rede",ir:cfg},
+    {t:"Aparência: claro, escuro ou automático",s:"Tema atual: "+NOME_TEMA[lerTema()],k:"tema aparencia cor escuro claro dark modo",ir:()=>trocarTema()},
+    {t:"Encerrar o ano letivo",s:"Zera tudo, como app recém-instalado (com cópia antes)",k:"encerrar ano zerar apagar limpar recomecar reiniciar fim",ir:()=>{ encerrarEstado={copiou:false,conferi:false}; abrirCasa("encerrar")(); }},
+  ];
+  return A.map(a=>({...a,tipo:"Função"}));
+}
+function atalhosDosDados(){
+  const R=[];
+  E.turmas.forEach(t=>{
+    const e=escolaDe(t.escola);
+    R.push({tipo:"Turma",t:t.nome,s:(e?(e.curto||e.nome)+" · ":"")+t.alunos.length+" estudantes",
+      k:"",ir:()=>{ casaTurma=t.id; casaDisc=null; casaProva=null; casaNivel="disciplinas"; irPara("casa"); }});
+    t.alunos.forEach(a=>{
+      R.push({tipo:"Estudante",t:a.nome||("Nº "+a.numero),s:t.nome+(a.numero!=null?" · nº "+a.numero:""),k:"aluno",
+        ir:()=>{ casaTurma=t.id; casaDisc=null; casaProva=null; casaNivel="disciplinas"; irPara("casa"); }});
+    });
+  });
+  E.provas.forEach(p=>{
+    if(ehCaderno(p)) return;
+    const t=turmaDe(p.turma); if(!t) return;
+    R.push({tipo:p.final?"Final":"Prova",t:p.titulo||p.codigo||"Prova",
+      s:t.nome+" · "+rotuloProva(p)+(p.codigo?" · "+p.codigo:""),k:"avaliacao",
+      ir:()=>{ voltaPara.prova="provas"; casaTurma=t.id; casaDisc=p.disciplina||primeiraDisc(t);
+        casaProva=p.id; ativar(p.id); casaNivel="prova"; irPara("casa"); }});
+  });
+  (E.simulados||[]).forEach(sm=>{
+    const t=turmaDe(sm.turma); if(!t) return;
+    R.push({tipo:"Simulado",t:sm.titulo||sm.nome||"Simulado SAEPE",s:t.nome,k:"saepe caderno",
+      ir:()=>{ casaTurma=t.id; casaSim=sm.id; casaProva=null; casaNivel="simulado"; irPara("casa"); }});
+  });
+  return R;
+}
+function buscarNoApp(q){
+  const termos=semAcento(q).split(/\s+/).filter(Boolean);
+  if(!termos.length) return [];
+  const todos=atalhosDoApp().concat(atalhosDosDados());
+  const pont=it=>{
+    const t=semAcento(it.t), h=t+" "+semAcento(it.s)+" "+semAcento(it.k)+" "+semAcento(it.tipo);
+    if(!termos.every(x=>h.includes(x))) return -1;
+    let p=0; termos.forEach(x=>{ if(t.startsWith(x)) p+=3; else if(t.includes(x)) p+=2; else p+=1; });
+    return p+(it.tipo==="Função"?0.5:0);
+  };
+  return todos.map(it=>({it,p:pont(it)})).filter(x=>x.p>=0)
+    .sort((a,b)=>b.p-a.p).slice(0,14).map(x=>x.it);
+}
+
+function periodoDeHoje(){ const h=new Date().getHours(); return h<12?"Bom dia":h<18?"Boa tarde":"Boa noite"; }
+
+/* provas com cartões já lidos e ainda por corrigir (semana de prova) */
+function provasPendentes(){
+  const R=[];
+  E.provas.forEach(p=>{
+    if(ehCaderno(p)) return;
+    const t=turmaDe(p.turma); if(!t||!viva(t)) return;
+    let tot=0; try{ tot=alunosDaProva(t,p).length; }catch(e){ return; }
+    const fe=resDa(p.id).length;
+    if(fe>0 && fe<tot) R.push({p,t,fe,tot});
+  });
+  return R.sort((a,b)=>(b.tot-b.fe)-(a.tot-a.fe));
+}
+
+function painelDoDia(pend){
+  if(!(E.res||[]).length) return "";
+  const hoje=new Date().toDateString();
+  const feitos=E.res.filter(r=>r.t&&new Date(r.t).toDateString()===hoje).length;
+  const faltam=pend.reduce((n,x)=>n+(x.tot-x.fe),0);
+  return `<div class="dia" id="iniDia">
+    <div class="hoje"><b>${feitos}</b><span>corrigidos hoje</span></div>
+    <div class="${faltam?"falta":""}"><b>${faltam}</b><span>cartões a corrigir</span></div>
+    <div><b>${pend.length}</b><span>${pend.length===1?"prova":"provas"} em correção</span></div></div>`;
+}
+
+function montarInicio(){
+  const nome=(lerProfessor()||"").trim().split(/\s+/)[0];
+  $("#iniOla").textContent=periodoDeHoje()+(nome?", "+nome:"");
+  const nt=E.turmas.filter(viva).length, np=E.provas.filter(p=>!ehCaderno(p)).length;
+  $("#iniSub").textContent=E.turmas.length
+    ? nt+(nt===1?" turma":" turmas")+" · "+np+(np===1?" prova":" provas")+" · "+(E.res||[]).length+" notas guardadas"
+    : "Tudo pronto para começar.";
+  $("#iniTema").textContent="Tema: "+NOME_TEMA[lerTema()];
+  $("#iniTema").onclick=()=>trocarTema();
+
+  const corpo=$("#iniCorpo"), q=$("#iniBusca").value.trim();
+  if(q){
+    const r=buscarNoApp(q);
+    corpo.innerHTML='<div class="achado">'+(r.length?r.map((it,i)=>
+      `<button class="item" data-b="${i}"><div class="cor"><div class="t1">${esc(it.t)}</div>
+       <div class="t2">${esc(it.s)}</div></div><span class="tag">${esc(it.tipo)}</span></button>`).join("")
+      :'<div class="vz">Nada encontrado para “'+esc(q)+'”.</div>')+'</div>';
+    corpo.querySelectorAll("[data-b]").forEach(b=>b.onclick=()=>{
+      const it=r[+b.dataset.b]; $("#iniBusca").value=""; it.ir(); });
+    return;
+  }
+
+  const pend=provasPendentes(), pa=provaAtiva(), ta=turmaAtiva();
+  let h=cartaoLembreteCopia()+painelDoDia(pend);
+  if(pa&&ta&&!ehCaderno(pa)){
+    let tot=0; try{ tot=alunosDaProva(ta,pa).length; }catch(e){}
+    h+=`<div class="ini-sec" style="margin-top:2px">Continuar de onde parou</div>
+      <button class="continua" id="iniCont"><div><div class="t1">${esc(pa.titulo||pa.codigo||"Prova")}</div>
+      <div class="t2">${esc(ta.nome)} · ${esc(rotuloProva(pa))} · ${resDa(pa.id).length}/${tot} corrigidos</div></div>
+      <span class="go">Ler cartões</span></button>`;
+  }
+  h+=`<div class="ini-sec">Principais</div><div class="ini-grid">
+    <button class="tile t-azul" data-go="turmas"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/></svg>
+      <div><b>Turmas e provas</b><span>${nt} ${nt===1?"turma":"turmas"}</span></div></button>
+    <button class="tile t-noite${pend.length?" pend":""}" data-go="ler" ${pend.length?`data-n="${pend.length}"`:""}><svg viewBox="0 0 24 24"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M7 12h10"/></svg>
+      <div><b>Ler cartões</b><span>${pend.length?pend.length+" em correção":"Com a câmera"}</span></div></button>
+    <button class="tile t-branco" data-go="res"><svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+      <div><b>Notas</b><span>${(E.res||[]).length} lançadas</span></div></button>
+    <button class="tile t-verm" data-go="des"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+      <div><b>Análise</b><span>Desempenho</span></div></button>
+  </div>
+  <div class="ini-duo">
+    <button class="mini" id="iniCfg"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Configurações</button>
+    <button class="mini${iniMaisAberto?" on":""}" id="iniMais"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>Demais funções</button>
+  </div>`;
+  if(iniMaisAberto){
+    h+=`<div style="margin-top:10px">`+[
+      ["man","Correção manual","Marcar as respostas à mão"],
+      ["sim","Simulados SAEPE","Pela turma e disciplina"],
+      ["cad","Escolas, turmas e disciplinas","Cadastro e calendário"],
+      ["bkp","Baixar cópia de segurança","Um arquivo com tudo o que está no app"],
+      ["tema","Aparência","Tema: "+NOME_TEMA[lerTema()]+" · toque para trocar"],
+      ["off","Uso sem internet","Verificar se o app abre offline"],
+      ["fim","Encerrar o ano letivo","Zera tudo, como app recém-instalado"],
+    ].map(x=>`<button class="item" data-mais="${x[0]}"><div class="cor"><div class="t1"${x[0]==="fim"?' style="color:var(--coral)"':""}>${x[1]}</div>
+      <div class="t2">${x[2]}</div></div><span class="ch">›</span></button>`).join("")+`</div>`;
+  }
+  if(pend.length){
+    h+=`<div class="ini-sec">Provas em correção</div>`+pend.slice(0,4).map((x,i)=>
+      `<button class="item" data-pend="${i}"><div class="cor"><div class="t1">${esc(x.p.titulo||x.p.codigo||"Prova")}</div>
+       <div class="t2">${esc(x.t.nome)} · ${esc(rotuloProva(x.p))}</div></div>
+       <span class="tag par">${x.fe}/${x.tot}</span></button>`).join("");
+  }
+  if(!E.turmas.length){
+    h+=`<div class="ini-sec">Primeiros passos</div>
+      <button class="continua" id="iniComecar"><div><div class="t1">Fazer o cadastro inicial</div>
+      <div class="t2">Escola, turmas, disciplinas e calendário</div></div><span class="go">Começar</span></button>`;
+  }
+  corpo.innerHTML=h;
+  ligarLembreteCopia();
+
+  corpo.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{
+    const v=b.dataset.go;
+    if(v==="turmas"){ casaProva=null; casaNivel="turmas"; }
+    irPara(v==="turmas"?"casa":v); });
+  if($("#iniCont")) $("#iniCont").onclick=()=>irPara("ler");
+  $("#iniCfg").onclick=()=>{ viaIni=true; casaProva=null; casaNivel="config"; irPara("casa"); };
+  $("#iniMais").onclick=()=>{ iniMaisAberto=!iniMaisAberto; montarInicio(); };
+  if($("#iniComecar")) $("#iniComecar").onclick=()=>{ assist=null; casaNivel="assistente"; irPara("casa"); };
+  corpo.querySelectorAll("[data-mais]").forEach(b=>b.onclick=()=>{
+    const k=b.dataset.mais;
+    if(k==="man") return irPara("man");
+    if(k==="sim"){ casaProva=null; casaNivel="turmas"; return irPara("casa"); }
+    if(k==="cad"){ voltaPara.cadastro="turmas"; casaProva=null; casaNivel="cadastro"; return irPara("casa"); }
+    if(k==="bkp") return baixarBackup();
+    if(k==="tema") return trocarTema();
+    if(k==="off"){ viaIni=true; casaProva=null; casaNivel="config"; return irPara("casa"); }
+    if(k==="fim"){ encerrarEstado={copiou:false,conferi:false}; casaProva=null; casaNivel="encerrar"; return irPara("casa"); }
+  });
+  corpo.querySelectorAll("[data-pend]").forEach(b=>b.onclick=()=>{
+    const x=pend[+b.dataset.pend];
+    voltaPara.prova="provas"; casaTurma=x.t.id; casaDisc=x.p.disciplina||primeiraDisc(x.t);
+    casaProva=x.p.id; ativar(x.p.id); casaNivel="prova"; irPara("casa"); });
+}
+$("#iniBusca").addEventListener("input",()=>montarInicio());
+$("#iniBusca").addEventListener("keydown",ev=>{
+  if(ev.key==="Enter"){ ev.preventDefault();
+    const b=document.querySelector("#iniCorpo [data-b]"); if(b) b.click(); ev.target.blur(); } });
+
+
+/* ═══════════════════════════════════════════════════════════════════
+   AVISOS, CONFIRMAÇÃO E DESFAZER
+   Substituem as caixas cinzentas do navegador (alert / confirm), que
+   travam a tela e parecem de outro aplicativo.
+
+   - `avisar(msg)`: aviso que aparece embaixo e some sozinho. Mensagem longa
+     vira folha com botão “Entendi”.
+   - `confirma(msg)`: folha que sobe da base. Devolve uma Promise<boolean>.
+     Se o ambiente trouxer um `confirm` próprio (testes), usa esse, de
+     forma síncrona — e é por isso que os 27 pontos de chamada são
+     `(_cr=confirma(..), _cr&&_cr.then ? await _cr : _cr)`: sem Promise,
+     nada espera, e o comportamento é idêntico ao de antes.
+   - `avisarComDesfazer(msg, fn)`: aviso com botão “Desfazer” por 8 s.
+   ═══════════════════════════════════════════════════════════════════ */
+let _cr;
+const ehNativa=f=>{ try{ return /\[native code\]/.test(Function.prototype.toString.call(f)); }catch(e){ return false; } };
+function areaDeAvisos(){
+  let a=document.getElementById("toasts");
+  if(!a){ a=document.createElement("div"); a.id="toasts"; a.setAttribute("role","status");
+    a.setAttribute("aria-live","polite"); document.body.appendChild(a); }
+  return a;
+}
+function avisar(msg, opc){
+  const o=opc||{}; const texto=String(msg==null?"":msg);
+  if(!o.acao && (texto.length>170 || /\n\n/.test(texto))) return folhaDeAviso(texto);
+  const erro=o.erro!=null?o.erro:/^(Não |Falta|Marque|Digite|Dê um|Defina|Já existe|A turma precisa|A escola precisa|O gabarito precisa|O teto)/.test(texto);
+  const el=document.createElement("div"); el.className="toast"+(erro?" erro":"");
+  el.innerHTML='<span class="tx"></span>'+(o.acao?'<button type="button"></button>':"");
+  el.querySelector(".tx").textContent=texto;
+  const fecha=()=>{ if(!el.parentNode) return; el.classList.add("sai"); setTimeout(()=>el.remove(),220); };
+  if(o.acao){ const b=el.querySelector("button"); b.textContent=o.acao.rotulo;
+    b.onclick=ev=>{ ev.stopPropagation(); try{ o.acao.fn(); }catch(e){ console.error(e); } fecha(); }; }
+  el.onclick=fecha;
+  const ms=o.ms||Math.min(9000,Math.max(3200,2200+texto.length*45));
+  const a=areaDeAvisos(); a.appendChild(el);
+  while(a.children.length>3) a.firstChild.remove();
+  setTimeout(fecha,ms);
+  return el;
+}
+function avisarComDesfazer(msg, desfaz){
+  return avisar(msg,{ms:8000,erro:false,acao:{rotulo:"Desfazer",fn:desfaz}});
+}
+function folha(conteudoHtml, montar){
+  const velha=document.getElementById("folhaFundo"); if(velha) velha.remove();
+  const f=document.createElement("div"); f.id="folhaFundo";
+  f.innerHTML='<div id="folha" role="dialog" aria-modal="true"><div class="pega"></div>'+conteudoHtml+'</div>';
+  document.body.appendChild(f);
+  const fecha=v=>{ document.removeEventListener("keydown",tecla); f.remove(); return v; };
+  const tecla=ev=>{ if(ev.key==="Escape") montar.cancelar&&montar.cancelar(); };
+  document.addEventListener("keydown",tecla);
+  f.addEventListener("click",ev=>{ if(ev.target===f) montar.cancelar&&montar.cancelar(); });
+  montar.ligar(f,fecha);
+  return f;
+}
+const paraParagrafos=t=>String(t).split(/\n\n+/).map(x=>x.trim()).filter(Boolean);
+function folhaDeAviso(texto){
+  const ps=paraParagrafos(texto);
+  folha('<h3></h3>'+ps.slice(1).map(()=>'<p></p>').join("")+'<div class="bt"><button type="button" class="btn" id="fOk">Entendi</button></div>',
+    {cancelar:()=>{ const x=document.getElementById("folhaFundo"); if(x) x.remove(); },
+     ligar:(f,fecha)=>{ f.querySelector("h3").textContent=ps[0]||texto;
+       f.querySelectorAll("p").forEach((p,i)=>p.textContent=ps[i+1]);
+       f.querySelector("#fOk").onclick=()=>fecha(); f.querySelector("#fOk").focus(); }});
+}
+function rotuloDaConfirmacao(msg){
+  const t=String(msg);
+  if(/^ÚLTIMO AVISO/.test(t)) return {rotulo:"Apagar tudo",perigo:true};
+  const m=t.match(/^(Excluir|Apagar|Remover|Substituir|Descartar)\b/);
+  if(m) return {rotulo:m[1]==="Substituir"?"Substituir":m[1],perigo:true};
+  return {rotulo:"Continuar",perigo:false};
+}
+function confirma(msg, opc){
+  if(!ehNativa(window.confirm) && !(opc&&opc.forcar)) return window.confirm(msg);   // ambiente com confirm próprio
+  return new Promise(res=>{
+    const ps=paraParagrafos(msg), L=Object.assign(rotuloDaConfirmacao(msg),opc||{});
+    folha('<h3></h3>'+ps.slice(1).map(()=>'<p></p>').join("")+
+      '<div class="bt"><button type="button" class="btn sec" id="fNao">Cancelar</button>'+
+      '<button type="button" class="btn'+(L.perigo?" perigo":"")+'" id="fSim"></button></div>',
+      {cancelar:()=>{ const x=document.getElementById("folhaFundo"); if(x) x.remove(); res(false); },
+       ligar:(f,fecha)=>{
+         f.querySelector("h3").textContent=ps[0]||String(msg);
+         f.querySelectorAll("p").forEach((p,i)=>p.textContent=ps[i+1]);
+         f.querySelector("#fSim").textContent=L.rotulo;
+         f.querySelector("#fSim").onclick=()=>{ fecha(); res(true); };
+         f.querySelector("#fNao").onclick=()=>{ fecha(); res(false); };
+         (L.perigo?f.querySelector("#fNao"):f.querySelector("#fSim")).focus(); }});
+  });
+}
+/* troca o alert nativo; um alert próprio (testes) é respeitado */
+function instalarAvisosProprios(forcar){
+  if(forcar || ehNativa(window.alert)) window.alert=m=>{ avisar(m); };
+}
+
 function irPara(v){
-  document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x.dataset.v===v));
+  const ABA={man:"ler",des:"res"}[v]||v;      // Manual acende “Ler”; Análise acende “Notas”
+  document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x.dataset.v===ABA));
   document.querySelectorAll(".view").forEach(s=>s.classList.toggle("on",s.id==="v-"+v));
   if(v!=="ler"&&rodando) parar();
+  if(v!=="casa") viaIni=false;
+  if(v==="ini") montarInicio();
   if(v==="casa") montarCasa();
   if(v==="ler") pintarSeletores();
   if(v==="man"){ pintarSeletores(); montarManual(); }
   if(v==="des") pintarDesempenho();
   if(v==="res") pintarResultados();
+  registrarPasso();
 }
-document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>irPara(b.dataset.v));
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{ viaIni=false; irPara(b.dataset.v); });
 $("#bIniciar").onclick=iniciar; $("#bParar").onclick=parar;
+$("#bIrManual").onclick=()=>irPara("man");
 $("#bTrocar").onclick=()=>{
   const aba=[...document.querySelectorAll("nav button")].find(b=>b.classList.contains("on"));
   const v=aba?aba.dataset.v:"casa";
@@ -10437,7 +11862,7 @@ function avisoFlutuante(texto, cls, segundos){
   const d=document.createElement("div");
   d.className=cls||"diag";
   d.style.cssText="position:fixed;left:10px;right:10px;bottom:calc(72px + env(safe-area-inset-bottom));"+
-    "z-index:99;box-shadow:0 8px 24px #0009";
+    "z-index:99;box-shadow:0 8px 24px var(--sombra)";
   d.innerHTML=texto;
   document.body.appendChild(d);
   if(segundos) setTimeout(()=>d.remove(), segundos*1000);
@@ -10488,6 +11913,7 @@ function avisoFlutuante(texto, cls, segundos){
   if(typeof qrcode!=="function") faltando.push("qrcode.min.js");
   if(typeof gerarProvas!=="function") faltando.push("gerador.js");
   if(typeof montarXlsx!=="function") faltando.push("planilha.js");
+  if(typeof NotasPdf!=="object") faltando.push("notas-pdf.js");
   if(typeof SAEPE_MATRIZ!=="object") faltando.push("saepe-oficial.js");
   if(typeof registrarFontes!=="function") faltando.push("fonte.js");
   if(typeof mammoth==="undefined") faltando.push("mammoth.browser.min.js");
@@ -10538,6 +11964,10 @@ if(E.ativa && provaDe(E.ativa)) ativar(E.ativa); else refletirBarra();
 if(E.turmas.length) guarda.esc(SETUP_FEITO,"1");
 if(precisaAssistente()) casaNivel="assistente";
 montarCasa(); pintarResultados(); pintarDesempenho(); montarManual(); pintarSeletores();
+aplicarTema(); instalarAvisosProprios();
+if(precisaAssistente()) irPara("casa"); else montarInicio();
+pedirArmazenamentoPersistente();
+verificarCopiasNoBoot();
 
 /* O poço de figuras é carregado DEPOIS da primeira pintura: nada na tela
    inicial depende dele, e o app abre na mesma velocidade. Quando termina,
@@ -10560,7 +11990,7 @@ const pocoPronto=new Promise(r=>{ resolvePoco=r; });
   resolvePoco();
 })();
 faixa("Toque em iniciar câmera",
-  provaAtiva()?resDa(E.ativa).length+" cartões salvos":"Escolha a prova na aba Turmas");
+  provaAtiva()?textoProgresso(provaAtiva()):"Escolha a prova na aba Turmas");
 </script>
 </body>
 </html>
