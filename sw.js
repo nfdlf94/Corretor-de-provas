@@ -2,7 +2,7 @@
    Desbugando a Matemática · correção de provas
 
    AO PUBLICAR UMA VERSÃO NOVA: troque o número em VERSAO. */
-const VERSAO = "v114";
+const VERSAO = "v118";
 const CACHE = "dbm-omr-" + VERSAO;
 
 /* O que o app precisa para ABRIR e corrigir provas. A instalação só
@@ -15,6 +15,7 @@ const ESSENCIAIS = [
   "./gerador.js",
   "./planilha.js",
   "./notas-pdf.js",
+  "./banco.js",
   "./saepe-oficial.js",
   "./fonte.js",
   "./jsqr.js",

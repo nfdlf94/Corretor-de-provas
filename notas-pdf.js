@@ -22,7 +22,7 @@
 "use strict";
 
 (function(raiz){
-  const AZUL=[29,78,216], NOITE=[9,12,20], VERM=[200,30,45],
+  const AZUL=[63,91,58], NOITE=[10,11,9], VERM=[179,38,30], VERDE=[124,154,106],
         TXT=[22,26,36], CINZA=[110,118,132], FIO=[218,222,230], ZEBRA=[245,247,252];
   const W=210, H=297, M=14, UTIL=W-2*M;
 
@@ -51,7 +51,7 @@
     const faixa=()=>{
       doc.setFillColor(...NOITE); doc.rect(0,0,W,12,"F");
       doc.setFillColor(...AZUL);  doc.rect(0,12,W,1.1,"F");
-      doc.setFillColor(...VERM);  doc.rect(W-34,12,34,1.1,"F");
+      doc.setFillColor(...VERDE); doc.rect(W-34,12,34,1.1,"F");
       doc.setTextColor(255,255,255); doc.setFont(FT,"bold"); doc.setFontSize(7.5);
       doc.text("DESBUGANDO A MATEMÁTICA · NOTAS",M,7.6);
       doc.setFont(FT,"normal");
