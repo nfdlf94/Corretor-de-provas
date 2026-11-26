@@ -1,7 +1,7 @@
 {
-  "name": "Correção de Provas · Desbugando a Matemática",
-  "short_name": "Provas",
-  "description": "Gera provas personalizadas em PDF e corrige os cartões-resposta pela câmera do celular. Funciona sem internet.",
+  "name": "Mão na Roda Prof",
+  "short_name": "Mão na Roda",
+  "description": "O diário de bolso do professor: provas, correção pela câmera, notas, simulados e banco de questões. Funciona sem internet.",
   "lang": "pt-BR",
   "start_url": "./",
   "scope": "./",

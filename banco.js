@@ -9,6 +9,11 @@
    (MAT = Matemática, LP = Linguagens). Os códigos SAEB NUNCA entram aqui:
    a conversão para SAEPE é feita antes de a questão chegar ao pacote.
 
+   v119 — o banco é GERAL: cada questão tem disciplina (texto livre), etapa (EF Fundamental |
+   EM Médio) e, no Médio, a habilidade da matriz ENEM da área da disciplina (enem.js). No
+   Fundamental basta o assunto. Questões antigas (só `comp` MAT/LP, sem disc/etapa) são lidas
+   como Matemática/Língua Portuguesa do Médio, SEM reescrever nada no banco.
+
    Este arquivo não depende do resto do app: só funções puras, o acesso ao
    IndexedDB e os textos oficiais da matriz do ENEM (INEP). */
 (function(raiz){
@@ -94,7 +99,37 @@ function competenciaEnem(comp,cod){
   const f=(FAIXAS[comp]||[]).find(x=>n>=x[0]&&n<=x[1]);
   return f?f[2]:null;
 }
-const AREA={MAT:"Matemática",LP:"Linguagens"};
+/* v119 — as outras duas áreas e a ligação disciplina → área vêm de enem.js (matriz oficial completa).
+   Chaves internas de ENEM_HAB: "LP" (Linguagens, como sempre), "MAT", "NAT", "HUM". */
+const ME=raiz.MatrizEnem||null;
+if(ME){
+  ["NAT","HUM"].forEach(a=>{
+    ENEM_HAB[a]=ME.habilidades(a);
+    FAIXAS[a]=ME.areas[a].competencias.map(c=>{
+      const ns=c.habs.map(h=>parseInt(h.h.slice(1),10)); return [Math.min.apply(null,ns),Math.max.apply(null,ns),c.n]; });
+  });
+}
+const AREA={MAT:"Matemática",LP:"Linguagens",NAT:"Ciências da Natureza",HUM:"Ciências Humanas"};
+const AREA_DE_CHAVE={LP:"LING",MAT:"MAT",NAT:"NAT",HUM:"HUM"};          // chave de ENEM_HAB → código da área
+const CHAVE_DE_AREA={LING:"LP",LP:"LP",MAT:"MAT",NAT:"NAT",HUM:"HUM"};   // área → chave de ENEM_HAB
+const semAc=x=>String(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/\s+/g," ").trim();
+/* disciplina (texto livre) → "MAT", "LP" ou "OUT" (a 'comp' que o resto do app já usa) */
+function compDeDisc(d){
+  const n=semAc(d);
+  if(/^matem/.test(n)) return "MAT";
+  if(/^(lingua )?portugues$|^lingua portuguesa$|^portugu/.test(n)) return "LP";
+  return "OUT";
+}
+function nomeCanonico(d,comp){ return comp==="MAT"?"Matemática":comp==="LP"?"Língua Portuguesa":String(d||"").trim(); }
+/* chave de ENEM_HAB da questão (ou da disciplina); null quando não dá para saber */
+function chaveEnem(q){
+  if(q.area&&CHAVE_DE_AREA[String(q.area).toUpperCase()]) return CHAVE_DE_AREA[String(q.area).toUpperCase()];
+  const c=compDeDisc(q.disc||"");
+  if(c==="MAT"||c==="LP") return c;
+  if(!q.disc&&(q.comp==="MAT"||q.comp==="LP")) return q.comp;
+  const a=ME?ME.areaDeDisciplina(q.disc):null;
+  return a?CHAVE_DE_AREA[a]:null;
+}
 function rotuloEnem(comp,cod){
   const t=(ENEM_HAB[comp]||{})[cod];
   return (AREA[comp]||comp)+" · "+cod+(t?" — "+t:"");
@@ -117,16 +152,35 @@ function chaveDe(q){
 const novoId=()=>"q"+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 
 /* matrizSaepe(comp) → {D19:"texto",...}; quando vem, códigos fora dela são recusados */
-function normalizar(q,opc){
+/* nomes alternativos aceitos (uma IA costuma escrever "enunciado", "alternativas", "habilidade"…) */
+function comAliases(q){
+  const o=Object.assign({},q);
+  [["enun","enunciado"],["alts","alternativas"],["correta","gabarito"],["enem","habilidade"],
+   ["disc","disciplina"],["assunto","tema"],["fig","figura"]].forEach(([a,b])=>{ if(o[a]==null&&o[b]!=null) o[a]=o[b]; });
+  return o;
+}
+function normalizar(q0,opc){
   opc=opc||{};
+  const q=comAliases(q0||{});
   const erros=[], avisos=[];
   const r={};
-  r.comp=String(q.comp||"").toUpperCase();
-  if(r.comp!=="MAT"&&r.comp!=="LP") erros.push("componente deve ser MAT ou LP");
+  /* disciplina e etapa */
+  const legado=(String(q.comp||"").toUpperCase()==="MAT"||String(q.comp||"").toUpperCase()==="LP");
+  let disc=txt(q.disc);
+  if(!disc&&legado) disc=String(q.comp).toUpperCase()==="MAT"?"Matemática":"Língua Portuguesa";
+  if(!disc&&opc.discPadrao) disc=txt(opc.discPadrao);
+  if(!disc) erros.push('falta a disciplina (campo "disc", por exemplo "Geografia")');
+  r.comp=disc?compDeDisc(disc):"OUT";
+  r.disc=nomeCanonico(disc,r.comp);
+  let et=semAc(q.etapa).replace(/\s/g,"");
+  et=/^(em|medio|ensinomedio)$/.test(et)?"EM":/^(ef|fundamental|ensinofundamental)$/.test(et)?"EF":"";
+  if(!et) et=(opc.etapaPadrao==="EM"||opc.etapaPadrao==="EF")?opc.etapaPadrao:(legado?"EM":"");
+  if(!et) erros.push('falta a etapa ("EF" para Fundamental ou "EM" para Médio)');
+  r.etapa=et;
   r.enun=txt(q.enun);
   if(!r.enun) erros.push("enunciado vazio");
   r.alts=Array.isArray(q.alts)?q.alts.map(txt):[];
-  if(r.alts.length!==5||r.alts.some(a=>!a)) erros.push("precisa de 5 alternativas preenchidas");
+  if(r.alts.length!==5||r.alts.some(a=>!a)) erros.push("precisa de 5 alternativas preenchidas (A a E)");
   const letra=String(q.correta==null?"":q.correta).trim().toUpperCase();
   r.correta=Number.isInteger(q.correta)?q.correta:(letra.length===1?"ABCDE".indexOf(letra):-1);
   if(!(r.correta>=0&&r.correta<5)) erros.push("gabarito ausente ou fora de A–E");
@@ -134,8 +188,15 @@ function normalizar(q,opc){
   if(q.fig&&!r.fig) erros.push("figura precisa ser PNG ou JPEG (SVG ainda não é aceito)");
   r.figW=r.fig?(+q.figW||0):0; r.figH=r.fig?(+q.figH||0):0;
   if(q.saeb!=null||q.SAEB!=null) erros.push("o pacote traz código SAEB; converta para SAEPE antes de importar");
-  r.saepe=q.saepe?String(q.saepe).toUpperCase().replace(/\s/g,""):null
+  /* área ENEM (só o Médio usa) */
+  r.area=null;
+  const chave=chaveEnem({disc:r.disc,comp:r.comp,area:q.area});
+  if(chave) r.area=AREA_DE_CHAVE[chave];
+  /* descritor SAEPE: só existe para Matemática e Língua Portuguesa */
+  r.saepe=q.saepe?String(q.saepe).toUpperCase().replace(/\s/g,""):null;
   if(r.saepe) r.saepe=r.saepe.replace(/^D0+(\d)/,"D$1");          // D06 → D6, como na matriz
+  if(r.saepe&&r.comp==="OUT"){ avisos.push("descritor SAEPE só existe para Matemática e Língua Portuguesa; ignorado"); r.saepe=null; }
+  if(r.saepe&&r.etapa==="EF"){ avisos.push("descritor SAEPE ignorado no Fundamental"); r.saepe=null; }
   if(r.saepe){
     if(!/^D\d{1,2}$/.test(r.saepe)) erros.push("descritor SAEPE inválido: "+r.saepe);
     else if(opc.matrizSaepe){
@@ -143,15 +204,28 @@ function normalizar(q,opc){
       if(Object.keys(m).length&&!m[r.saepe]) erros.push("descritor "+r.saepe+" não existe na matriz SAEPE de "+r.comp);
     }
   }
+  /* habilidade ENEM: só no Médio */
   r.enem=q.enem?String(q.enem).toUpperCase().replace(/\s/g,""):null;
-  if(r.enem&&!(ENEM_HAB[r.comp]||{})[r.enem]) erros.push("habilidade ENEM inválida: "+r.enem);
-  if(!r.saepe&&!r.enem) erros.push("sem descritor SAEPE nem habilidade ENEM");
+  if(r.enem&&r.etapa==="EF"){ avisos.push("a matriz ENEM só vale para o Médio; habilidade ignorada no Fundamental"); r.enem=null; }
+  if(r.enem){
+    if(!chave) erros.push('não consegui descobrir a área ENEM de "'+r.disc+'"; informe "area": LING, MAT, NAT ou HUM');
+    else if(!(ENEM_HAB[chave]||{})[r.enem]) erros.push("habilidade ENEM inválida para "+(AREA[chave]||chave)+": "+r.enem+" (use H1 a H30)");
+  }
+  /* Médio sem habilidade: entra como RASCUNHO e só pode ser usada depois que o professor registrar */
+  r.faltaHab=false;
+  if(r.etapa==="EM"&&!r.enem&&!r.saepe){
+    if(!chave) erros.push('no Médio a questão precisa de uma habilidade ENEM, e não consegui descobrir a área de "'+r.disc+'"; informe "area": LING, MAT, NAT ou HUM');
+    else { r.faltaHab=true; avisos.push("falta a habilidade ENEM — fica como rascunho até você registrar"); }
+  }
   r.nivel=PADROES.indexOf(q.nivel)>=0?q.nivel:null;
   if(q.nivel&&!r.nivel) avisos.push("nível desconhecido: "+q.nivel);
   /* nível numérico da escala SAEPE (opcional): alimenta a dificuldade do item na TRI */
   r.escala=(Number.isInteger(+q.escala)&&q.escala!==""&&q.escala!=null&&+q.escala>=1&&+q.escala<=12)?+q.escala:null;
   r.assunto=txt(q.assunto);
-  r.status=q.status==="revisada"?"revisada":"rascunho";
+  if(r.etapa==="EF"&&!r.assunto){ r.assunto="Sem assunto"; avisos.push("sem assunto — informe o campo \"assunto\""); }
+  r.precisaFig=!!(q.precisa_figura||q.precisaFig)&&!r.fig;
+  if(r.precisaFig) avisos.push("a questão depende de figura; fica como rascunho até a figura ser colocada");
+  r.status=(q.status==="revisada"&&!r.faltaHab&&!r.precisaFig)?"revisada":"rascunho";
   r.origem=txt(q.origem)||"importada";
   r.usos=Array.isArray(q.usos)?q.usos.filter(u=>u&&(u.prova||u.rotulo)).map(u=>({prova:u.prova||null,rotulo:txt(u.rotulo),quando:+u.quando||0})):[];
   r.criada=+q.criada||Date.now();
@@ -197,13 +271,21 @@ function abrir(){
     req.onerror=()=>{ semBD=true; res(null); };
   });
 }
+/* questão de antes da v119 não tem disc/etapa: lê-se como Matemática/Língua Portuguesa do Médio (nada é regravado) */
+function completar(q){
+  if(!q.disc) q.disc=q.comp==="LP"?"Língua Portuguesa":"Matemática";
+  if(!q.etapa) q.etapa="EM";
+  if(q.area===undefined){ const k=chaveEnem(q); q.area=k?AREA_DE_CHAVE[k]:null; }
+  if(q.faltaHab==null) q.faltaHab=false;
+  return q;
+}
 function todas(){
   return abrir().then(db=>new Promise(res=>{
-    if(!db) return res(Array.from(MEM.values()));
+    if(!db) return res(Array.from(MEM.values()).map(completar));
     const out=[];
     try{
       const c=db.transaction("q","readonly").objectStore("q").openCursor();
-      c.onsuccess=ev=>{ const x=ev.target.result; if(!x) return res(out); out.push(x.value); x.continue(); };
+      c.onsuccess=ev=>{ const x=ev.target.result; if(!x) return res(out); out.push(completar(x.value)); x.continue(); };
       c.onerror=()=>res(out);
     }catch(e){ res(out); }
   }));
@@ -231,6 +313,8 @@ function atualizar(id,remendo){
   return todas().then(l=>{
     const q=l.find(x=>x.id===id); if(!q) return false;
     Object.assign(q,remendo); q.chave=chaveDe(q);
+    q.faltaHab=(q.etapa==="EM"&&!q.enem&&!q.saepe);
+    if(q.faltaHab) q.status="rascunho";
     return gravarTodas([q]);
   });
 }
@@ -298,8 +382,12 @@ function disponiveis(pool,o){
   return pool.filter(q=>{
     if(q.usos&&q.usos.length) return false;
     if(!o.aceitaRascunho&&q.status!=="revisada") return false;
+    if(q.faltaHab) return false;                                   // Médio sem habilidade ENEM não pode ser usada
+    if(q.precisaFig&&!q.fig) return false;                         // depende de figura que ainda não foi colocada
     if(!q[o.campo]) return false;
     if(o.comp&&q.comp!==o.comp) return false;
+    if(o.disc&&q.disc&&semAc(q.disc)!==semAc(o.disc)) return false;
+    if(o.etapa&&q.etapa&&q.etapa!==o.etapa) return false;
     if(o.campo==="saepe"&&o.niveis&&o.niveis.length&&o.niveis.indexOf(q.nivel)<0) return false;
     return true;
   });
@@ -388,7 +476,49 @@ function trocar(o,itens,indice,modo){
   return cand.length?cand[0]:null;
 }
 
+/* ── modelo de arquivo e pedido para a IA ───────────────────────────
+   O professor (ou quem receber o app) baixa o modelo, ou cola o pedido numa IA
+   junto com as questões dele, e sobe o resultado. O formato é o mesmo que lerPacote lê. */
+function modeloPacote(o){
+  o=o||{};
+  const disc=txt(o.disc)||"Matemática", etapa=o.etapa==="EF"?"EF":"EM";
+  const comp=compDeDisc(disc), ch=chaveEnem({disc:nomeCanonico(disc,comp),comp});
+  const ex=(n)=>{
+    const q={disc:nomeCanonico(disc,comp),etapa,
+      enun:"Escreva aqui o enunciado da questão "+n+".",
+      alts:["Primeira alternativa","Segunda alternativa","Terceira alternativa","Quarta alternativa","Quinta alternativa"],
+      correta:"ABCDE"[(n*2)%5]};
+    if(etapa==="EM"){ if(ch) q.enem="H"+(n===1?1:7); if(ch&&AREA_DE_CHAVE[ch]) q.area=AREA_DE_CHAVE[ch]; }
+    else q.assunto=n===1?"Primeiro assunto":"Segundo assunto";
+    return q; };
+  return JSON.stringify({formato:"dbm-banco-v1",questoes:[ex(1),ex(2)]},null,1);
+}
+function pedidoParaIA(o){
+  o=o||{};
+  const disc=txt(o.disc)||"Matemática", etapa=o.etapa==="EF"?"EF":"EM";
+  const comp=compDeDisc(disc), ch=etapa==="EM"?chaveEnem({disc:nomeCanonico(disc,comp),comp}):null;
+  let t="Converta as questões que vou colar abaixo para o modelo JSON abaixo. Responda SOMENTE com o JSON, sem comentários.\n\n"+
+    "REGRAS\n"+
+    "- Cada questão tem exatamente 5 alternativas (A a E), na ordem original. Não invente alternativas.\n"+
+    '- "correta" é a letra do gabarito (A, B, C, D ou E). Se eu não informei o gabarito, deixe "correta" vazio e me avise no fim.\n'+
+    '- "disc" = "'+nomeCanonico(disc,comp)+'"; "etapa" = "'+etapa+'" ('+(etapa==="EM"?"Ensino Médio":"Ensino Fundamental")+").\n"+
+    "- Use símbolos matemáticos normais (x², √, ½) e mantenha o texto da questão como está; só corrija erros de digitação.\n"+
+    "- Se a questão tiver figura, gráfico ou tabela que não dá para escrever em texto, deixe o texto da questão completo e acrescente \"precisa_figura\": true (eu envio a imagem depois).\n";
+  if(etapa==="EM"){
+    t+='- Médio: cada questão precisa de "enem": a habilidade da Matriz de Referência do ENEM'+(ch?" ("+AREA[ch]+")":"")+', no formato "H7", escolhida da lista abaixo. Se ficar em dúvida entre duas, escolha a mais específica.\n';
+    if(ch&&ENEM_HAB[ch]){
+      t+="\nHABILIDADES — "+AREA[ch]+"\n"+Object.keys(ENEM_HAB[ch]).map(h=>h+" — "+ENEM_HAB[ch][h]).join("\n")+"\n";
+    }else t+='- Informe também "area": LING (Linguagens), MAT (Matemática), NAT (Natureza) ou HUM (Humanas).\n';
+    t+='- Opcional: "assunto" (tema curto).\n';
+  }else{
+    t+='- Fundamental: cada questão precisa de "assunto" (tema curto, por exemplo "Frações" ou "Revolução Industrial"). Não use habilidade ENEM.\n';
+  }
+  t+="\nMODELO\n"+modeloPacote({disc,etapa})+"\n\nQUESTÕES:\n(cole aqui as suas questões)";
+  return t;
+}
+
 raiz.Banco={PADROES,rankNivel,ENEM_HAB,competenciaEnem,rotuloEnem,AREA,
+  compDeDisc,chaveEnem,AREA_DE_CHAVE,CHAVE_DE_AREA,modeloPacote,pedidoParaIA,
   normalizar,lerPacote,exportar,chaveDe,
   abrir,todas,importar,atualizar,remover,marcarUso,sincronizarUsos,limparTudo,gravarTodas,
   contagem,porCodigo,disponiveis,repartir,escolher,montar,trocar};
