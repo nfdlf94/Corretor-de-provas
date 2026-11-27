@@ -221,6 +221,8 @@ button{touch-action:manipulation}
 #barra .tr{background:var(--slate);border:1px solid var(--line);border-radius:9px;
   padding:7px 11px;font-size:11.5px;color:var(--paper);font-weight:600;flex:0 0 auto}
 #barra.off .l1{color:var(--mute);font-weight:500}
+#barra.neutra .tr{display:none}
+#barra.neutra .l2:empty{display:none}
 
 .grupo{margin-bottom:20px}
 .grupo>.esc{display:flex;align-items:center;gap:8px;margin:0 0 8px}
@@ -853,7 +855,7 @@ const guarda=(()=>{ let mem={},ok=false;
    morre aqui.
 
    TEM DE CASAR com o VERSAO do sw.js. */
-const VERSAO_APP="v120";
+const VERSAO_APP="v121";
 
 const $=s=>document.querySelector(s);
 /* `esc` também resolve as marcas de expoente e índice: nas telas elas
@@ -2507,8 +2509,30 @@ function ativar(pid){
   manAluno=null; pintarResultados(); pintarDesempenho(); montarManual();
   if(typeof pintarSeletores==="function") pintarSeletores();
 }
+/* v121 — a faixa de cima mostra a PROVA ATIVA, que é o que importa em Ler e Manual. Nas outras telas ela
+   mostrava a prova da última leitura (“9º Ano E”) por cima da turma que a professora estava olhando.
+   Agora, fora de Ler/Manual, a faixa só diz ONDE a professora está (sem prova, sem botão Trocar). */
+const NOME_TELA_CASA={config:"Configurações",encerrar:"Encerrar o ano letivo",cadastro:"Escolas, turmas e disciplinas",
+  assistente:"Cadastro inicial",bancoq:"Banco de questões",revbq:"Banco de questões",montarbq:"Montar prova do banco",
+  prevbq:"Montar prova do banco",turmas:"Turmas e provas",escola:"Turmas e provas",banco:"Banco de questões"};
+function faixaNeutra(b,v){
+  b.classList.remove("off"); b.classList.add("neutra");
+  let t1="Mão na Roda Prof", t2="";
+  if(v==="res"){ t1="Notas"; }
+  else if(v==="des"){ t1="Análise de desempenho"; }
+  else if(v==="casa"){
+    t1=NOME_TELA_CASA[casaNivel]||"Turmas e provas";
+    if(!NOME_TELA_CASA[casaNivel]){            // telas de uma turma: o nome vem da turma que está aberta, não de outra
+      const tu=casaTurma&&turmaDe(casaTurma);
+      if(tu){ t1=tu.nome; const e=escolaDe(tu.escola); t2=e?(e.curto||e.nome||""):""; } }
+  }
+  const c1=$("#bCtx1"), c2=$("#bCtx2"); if(c1) c1.textContent=t1; if(c2) c2.textContent=t2;
+}
 function refletirBarra(){
   const p=provaAtiva(), t=turmaAtiva(), b=$("#barra");
+  const vv=document.querySelector(".view.on"), vid=vv?vv.id.slice(2):"ini";
+  if(vid!=="ler" && vid!=="man"){ faixaNeutra(b,vid); return; }
+  b.classList.remove("neutra");
   if(!p||!t){ b.classList.add("off");
     $("#bCtx1").textContent="Nenhuma prova selecionada";
     $("#bCtx2").textContent="Comece pela aba Turmas"; return; }
@@ -2866,7 +2890,7 @@ function migalhaInicio(box){
 }
 function montarCasa(){
   const box=$("#casaCorpo");
-  try{ const r=montarCasaInterno(box); migalhaInicio(box); registrarPasso(); return r; }
+  try{ const r=montarCasaInterno(box); migalhaInicio(box); refletirBarra(); registrarPasso(); return r; }
   catch(err){
     console.error("tela falhou:",err);
     casaNivel="turmas"; casaProva=null; casaTurma=null; casaDisc=null; substituindo=null;
@@ -12355,7 +12379,7 @@ let iniMaisAberto=false, iniPersAberto=false;
    A escolha mora numa chave própria do localStorage — fora do estado E, então não
    passa por backup, migração nem “encerrar o ano”. Se a chave faltar ou estiver
    estragada, vale o padrão (os quatro atalhos de antes). */
-const CHAVE_ATALHOS="dbm_atalhos_v1", MAX_ATALHOS=5, PADRAO_ATALHOS=["turmas","ler","res","des"];
+const CHAVE_ATALHOS="dbm_atalhos_v1", MAX_ATALHOS=12, PADRAO_ATALHOS=["turmas","ler","res","des"];
 const IC=d=>`<svg viewBox="0 0 24 24">${d}</svg>`;
 const FUNCOES_INICIO=[
  {id:"turmas",t:"Turmas e provas",sub:()=>{const n=E.turmas.filter(viva).length; return n+(n===1?" turma":" turmas");},
@@ -12388,6 +12412,18 @@ const FUNCOES_INICIO=[
  {id:"tema",t:"Aparência",sub:()=>"Claro, escuro ou automático",
   ico:IC('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'),
   ir:()=>trocarTema()},
+ {id:"cont",t:"Continuar a correção",sub:()=>{const x=provasPendentes()[0]; return x?(x.t.nome+" · faltam "+(x.tot-x.fe)):"Abre a leitura da prova ativa";},
+  ico:IC('<path d="M5 3l14 9-14 9z"/>'),
+  ir:()=>{ const x=provasPendentes()[0]; if(x) ativar(x.p.id); irPara("ler"); }},
+ {id:"anasim",t:"Simulados por turma",sub:()=>"Análise dos simulados SAEPE",
+  ico:IC('<path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 5-7"/>'),
+  ir:()=>{ abaAnalise="turma"; anTurma=null; anSim=null; anSerie=null; anSimSerie=null; anVoltaNotas=false; retornoSerie=null; irPara("des"); }},
+ {id:"rest",t:"Restaurar cópia de segurança",sub:()=>"Voltar um backup para o app",
+  ico:IC('<path d="M12 21V9M7 14l5-5 5 5"/><path d="M4 5h16"/>'),
+  ir:()=>{ viaIni=true; casaProva=null; casaNivel="config"; irPara("casa"); }},
+ {id:"atu",t:"Versão e atualização",sub:()=>"Conferir o número da versão",
+  ico:IC('<path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/>'),
+  ir:()=>{ viaIni=true; casaProva=null; casaNivel="config"; irPara("casa"); }},
  {id:"off",t:"Uso sem internet",sub:()=>"Verificar se o app abre offline",
   ico:IC('<path d="M2 8.8a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1"/>'),
   ir:()=>{ viaIni=true; casaProva=null; casaNivel="config"; irPara("casa"); }},
@@ -12395,11 +12431,23 @@ const FUNCOES_INICIO=[
 /* “Encerrar o ano” só aparece na lista de todas as funções — nunca como atalho (toque sem querer apaga tudo) */
 const FUNCAO_FIM={id:"fim",t:"Encerrar o ano letivo",sub:()=>"Zera tudo, como app recém-instalado",
   ir:()=>{ encerrarEstado={copiou:false,conferi:false}; casaProva=null; casaNivel="encerrar"; irPara("casa"); }};
+/* v121 — cada turma também pode ser um atalho (id “t:<turma>”): abre direto as disciplinas dela. */
+function funcaoDeTurma(t){ const e=escolaDe(t.escola);
+  return {id:"t:"+t.id,t:t.nome,sub:()=>(e?(e.curto||e.nome)+" · ":"")+(t.alunos||[]).length+" estudantes",
+    ico:IC('<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><path d="M16 5.3a3.2 3.2 0 0 1 0 5.9M18 14.8c1.8.7 3 2.3 3 5.2"/>'),
+    turma:true,
+    ir:()=>{ casaTurma=t.id; casaDisc=null; casaProva=null; casaNivel="disciplinas"; irPara("casa"); }}; }
+function funcaoPorId(id){
+  if(id==="fim") return FUNCAO_FIM;
+  const f=FUNCOES_INICIO.find(x=>x.id===id); if(f) return f;
+  if(/^t:/.test(id||"")){ const t=E.turmas.find(x=>"t:"+x.id===id&&viva(x)); if(t) return funcaoDeTurma(t); }
+  return null;
+}
 function atalhosEscolhidos(){
   let l=null;
   try{ const r=guarda.ler(CHAVE_ATALHOS); if(r) l=JSON.parse(r); }catch(e){ l=null; }
   if(!Array.isArray(l)) l=PADRAO_ATALHOS.slice();
-  l=l.filter((id,i)=>FUNCOES_INICIO.some(f=>f.id===id) && l.indexOf(id)===i).slice(0,MAX_ATALHOS);
+  l=l.filter((id,i)=>!!funcaoPorId(id) && l.indexOf(id)===i).slice(0,MAX_ATALHOS);
   return l.length?l:PADRAO_ATALHOS.slice();
 }
 function gravarAtalhos(l){ try{ guarda.esc(CHAVE_ATALHOS,JSON.stringify(l.slice(0,MAX_ATALHOS))); }catch(e){} }
@@ -12409,16 +12457,17 @@ function abrirBancoGeral(){
 }
 function abrirFuncaoInicio(id){
   if(id==="cfg"){ viaIni=true; casaProva=null; casaNivel="config"; return irPara("casa"); }
-  const f=id==="fim"?FUNCAO_FIM:FUNCOES_INICIO.find(x=>x.id===id);
+  const f=funcaoPorId(id);
   if(f) f.ir();
 }
 function painelPersonalizar(){
-  const esc_=atalhosEscolhidos(), livres=FUNCOES_INICIO.filter(f=>!esc_.includes(f.id));
+  const esc_=atalhosEscolhidos(), livres=FUNCOES_INICIO.filter(f=>!esc_.includes(f.id)),
+    turmasLivres=E.turmas.filter(viva).map(funcaoDeTurma).filter(f=>!esc_.includes(f.id));
   const cheio=esc_.length>=MAX_ATALHOS;
   return `<div class="pers">
     <p class="hint" style="margin:0 0 10px">Escolha até ${MAX_ATALHOS} funções para o Início. <b>Configurações</b> fica sempre disponível.
       Você tem ${esc_.length} de ${MAX_ATALHOS}.</p>
-    ${esc_.map((id,i)=>{ const f=FUNCOES_INICIO.find(x=>x.id===id);
+    ${esc_.map((id,i)=>{ const f=funcaoPorId(id);
       return `<div class="item pitem on"><div class="cor"><div class="t1">${esc(f.t)}</div></div>
         <button class="tag" data-pmov="${id}|-1" ${i===0?"disabled":""} aria-label="subir">↑</button>
         <button class="tag" data-pmov="${id}|1" ${i===esc_.length-1?"disabled":""} aria-label="descer">↓</button>
@@ -12429,6 +12478,9 @@ function painelPersonalizar(){
     ${livres.map(f=>`<div class="item pitem"><div class="cor"><div class="t1">${esc(f.t)}</div>
       <div class="t2">${esc(f.sub())}</div></div>
       <button class="tag ok" data-padd="${f.id}" ${cheio?"disabled":""}>${cheio?"limite":"colocar"}</button></div>`).join("")}
+    ${turmasLivres.length?`<div class="rot" style="margin-top:14px">Suas turmas</div>`+turmasLivres.map(f=>`<div class="item pitem"><div class="cor"><div class="t1">${esc(f.t)}</div>
+      <div class="t2">${esc(f.sub())}</div></div>
+      <button class="tag ok" data-padd="${f.id}" ${cheio?"disabled":""}>${cheio?"limite":"colocar"}</button></div>`).join(""):""}
     <button class="btn gho" id="iniPadrao" style="margin-top:10px">Voltar ao padrão</button>
   </div>`;
 }
@@ -12552,7 +12604,7 @@ function montarInicio(){
     h+=painelPersonalizar();
   }else{
     h+=`<div class="ini-grid">`+atalhosEscolhidos().map((id,i)=>{
-      const f=FUNCOES_INICIO.find(x=>x.id===id);
+      const f=funcaoPorId(id);
       return `<button class="tile ${i===0?"t-azul":i===1?"t-noite":"t-branco"}" data-fn="${f.id}">${f.ico}
         <div><b>${esc(f.t)}</b><span>${esc(f.sub())}</span></div></button>`; }).join("")+`</div>
     <div class="ini-duo">
@@ -12688,7 +12740,9 @@ function instalarAvisosProprios(forcar){
 }
 
 function irPara(v){
-  const ABA={man:"ler",des:"res"}[v]||v;      // Manual acende “Ler”; Análise acende “Notas”
+  /* Manual acende “Ler”; Análise acende “Notas”; telas abertas a partir do Início (Configurações,
+     Banco de questões…) acendem “Início” — antes acendiam “Turmas”, que parecia o lugar errado. */
+  const ABA=(v==="casa"&&viaIni)?"ini":({man:"ler",des:"res"}[v]||v);
   document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x.dataset.v===ABA));
   document.querySelectorAll(".view").forEach(s=>s.classList.toggle("on",s.id==="v-"+v));
   if(v!=="ler"&&rodando) parar();
@@ -12700,11 +12754,20 @@ function irPara(v){
   if(v==="man"){ pintarSeletores(); montarManual(); }
   if(v==="des") pintarDesempenho();
   if(v==="res") pintarResultados();
+  if(v!=="casa") refletirBarra();             // (em “casa”, montarCasa já atualizou a faixa)
   registrarPasso();
 }
+/* v121 — tocar numa aba da barra de baixo sempre abre a tela INICIAL daquela aba. Antes, Turmas reabria a
+   última tela em que se estava (por exemplo Configurações) e Início deixava as telas de trás “penduradas”. */
+function reiniciarCasa(){
+  if(casaNivel==="assistente") return;          // o cadastro inicial não é interrompido por um toque na barra
+  casaNivel="turmas"; casaProva=null; casaTurma=null; casaDisc=null; casaEscola=null; substituindo=null;
+}
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{ viaIni=false; anVoltaNotas=false; retornoSerie=null;
-  if(b.dataset.v==="res") irNotasRaiz();               // v119: Notas abre o painel com todas as turmas
-  irPara(b.dataset.v); });
+  const alvo=b.dataset.v;
+  if(alvo==="res") irNotasRaiz();               // v119: Notas abre o painel com todas as turmas
+  if(alvo==="casa"||alvo==="ini"){ reiniciarCasa(); if(alvo==="ini") irNotasRaiz(); }
+  irPara(alvo); });
 $("#bIniciar").onclick=iniciar; $("#bParar").onclick=parar;
 $("#bIrManual").onclick=()=>irPara("man");
 $("#bTrocar").onclick=()=>{
