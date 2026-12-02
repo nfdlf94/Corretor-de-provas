@@ -855,7 +855,7 @@ const guarda=(()=>{ let mem={},ok=false;
    morre aqui.
 
    TEM DE CASAR com o VERSAO do sw.js. */
-const VERSAO_APP="v122";
+const VERSAO_APP="v123";
 
 const $=s=>document.querySelector(s);
 /* `esc` também resolve as marcas de expoente e índice: nas telas elas
@@ -5882,6 +5882,10 @@ async function gerarPDF(p,t,modo){
         extra+=`<br>O espaçamento foi apertado um pouco, com a letra no mesmo tamanho: a prova
           coube em ${doc.economizouPagina.para} página${doc.economizouPagina.para===1?"":"s"}
           em vez de ${doc.economizouPagina.de}.`;
+      if(doc.economizouPorOrdem)
+        extra+=`<br>Testei outras ordens de questões e um espaçamento um pouco mais justo: todas
+          as provas da turma couberam em ${doc.economizouPorOrdem.para} página${doc.economizouPorOrdem.para===1?"":"s"}
+          em vez de ${doc.economizouPorOrdem.de}.`;
       if(doc.paginasEmBranco)
         extra+=`<br>Cada prova ganhou uma última página em branco, só com a margem, para a
           impressão frente e verso sair certa (o conteúdo ocupa ${doc.paginasPorAluno} páginas).`;

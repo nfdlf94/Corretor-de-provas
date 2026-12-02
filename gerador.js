@@ -2133,11 +2133,43 @@ function gerarProvas(cfgEntrada, alunos, jsPDFctor){
   };
 
   const inicial = medirTurma(corpo0, temperoBase, densoOriginal);
-  const alvo = inicial.melhor;
+  let alvo = inicial.melhor;
   let achado = {fs: corpo0, tempero: temperoBase, denso: densoOriginal,
                 pgs: inicial.pior};
 
-  if(inicial.pior > inicial.melhor){
+  /* ── uma folha a menos pela ORDEM ────────────────────────────────
+     A tiragem é pareja: todo estudante recebe o número de folhas do PIOR
+     caderno da turma, e a ordem das questões muda de estudante para
+     estudante. Resultado: o mesmo arquivo cabia em 2 páginas numa turma de
+     6 estudantes e pedia 3 numa de 11 — não porque o conteúdo fosse outro,
+     mas porque, entre 11 ordens, bastou UMA ruim de empacotar (um bloco
+     grande que não cabe no pé da coluna) para a turma toda gastar a folha.
+     Aqui, antes de aceitar esse pior caso, o app procura uma reorganização
+     (outro "tempero") em que ninguém precise da folha a mais, na maior
+     letra e no espaçamento mais folgado em que isso funcione. Só quando a
+     prova ainda não foi aplicada (`permitirTempero`): a ordem fica gravada
+     na prova e o gabarito individual acompanha. */
+  if(!cfg.simulado && cfg.permitirTempero && inicial.pior >= 2){
+    const modosOrdem = cfg.denso ? [true] : [false, true];
+    const menor = inicial.pior - 1;
+    reordem:
+    for(const fs of CORPOS){
+      if(fs > corpo0) continue;
+      for(const denso of modosOrdem){
+        for(let t = temperoBase; t <= temperoBase + TEMPEROS; t++){
+          const e = medirTurma(fs, t, denso);
+          if(e.pior <= menor){
+            achado = {fs, tempero: t, denso, pgs: e.pior};
+            alvo = Math.min(alvo, e.pior);
+            doc.economizouPorOrdem = {de: inicial.pior, para: e.pior};
+            break reordem;
+          }
+        }
+      }
+    }
+  }
+
+  if(achado.pgs > alvo){
     const modos = cfg.simulado ? [true] : [false, true];
     const nTemperos = cfg.permitirTempero ? TEMPEROS : 0;
     busca:

@@ -1,4 +1,4 @@
-Atualização v122 do Corretor de Provas (sobre a v121)
+Atualização v123 do Corretor de Provas (sobre a v121 ou a v122)
 
 Troque, no repositório, estes 3 arquivos (mesmos nomes, na raiz):
   gerador.js   index.html   sw.js
@@ -9,5 +9,9 @@ Depois: abra o app com internet e aceite o aviso de atualização.
 O que muda nas provas em PDF:
   - prova com 3 páginas ganha a 4ª em branco, só com a margem (frente e verso);
   - menos páginas gastas: o espaçamento é apertado só quando isso salva uma folha;
+  - NOVO (v123): turmas grandes não gastam mais uma folha a mais só porque uma das
+    ordens de questões ficou ruim de encaixar. Antes, a mesma prova cabia em 2 páginas
+    numa turma de 6 e pedia 3 (+1 em branco) numa de 11; agora o app procura uma
+    reorganização em que todos os estudantes caibam na folha a menos;
   - figuras bem visíveis, mas com altura máxima de 75 mm (altas e estreitas, até 90 mm);
   - enunciado justificado (o justificado antigo não funcionava).
