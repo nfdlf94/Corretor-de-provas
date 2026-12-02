@@ -322,7 +322,7 @@ function desenharCartao(doc, opt){
    ═══════════════════════════════════════════════════════════════════ */
 const MARG = 12, GUT = 7, TOPO = 12, MARGEM_INF = 10;
 const MARGEM_CARTAO = 6;
-const CORPOS = [10.5, 10];   // legibilidade tem piso: nunca menor que 10 pt
+const CORPOS = [10.5, 10.2, 10];   // legibilidade tem piso: nunca menor que 10 pt
 const CORPOS_APERTO = [9.5, 9];  // só entram se 10 pt estourar o limite de folhas
 const MAX_PAGINAS = 4;           // uma prova não passa de quatro páginas por aluno
 
@@ -432,7 +432,16 @@ function cabecalho(doc, cfg, aluno, dry){
    O custo é página: figura maior ocupa mais papel. A busca da v61
    (letra × espaçamento × reorganização) absorve parte, e o resto é o
    preço de o estudante conseguir LER o que a questão pergunta. */
-const FIG_MAX_H = 95;
+/* v2 (02/12): o teto de 95 mm deixava figuras altas com um terço de folha
+   (22 das 57 figuras reais de um backup passavam de 70 mm). O pedido agora é
+   "bem visível, mas sem ocupar espaço gigante": o teto caiu para 75 mm.
+   Uma figura ALTA E ESTREITA, porém, encolheria a largura junto e o texto
+   dentro dela voltaria a ficar ilegível (era o problema dos 52 mm); por isso,
+   quando a largura cair abaixo de FIG_MIN_W, a altura pode subir até
+   FIG_MAX_H_ESTREITA para ela continuar legível. */
+const FIG_MAX_H = 75;
+const FIG_MIN_W = 50;
+const FIG_MAX_H_ESTREITA = 90;
 /* A figura pode estar guardada de dois jeitos: `{dados}` nas provas
    antigas e `{ref}` depois que o conteúdo foi para o poço no IndexedDB
    (v83). O gerador não precisa saber de qual se trata. */
@@ -461,7 +470,13 @@ function medirFigura(img, larguraDisponivel){
   const teto = larguraDisponivel || 78;
   let w = Math.min(teto, pw * 0.2646);          // px -> mm a ~96 dpi
   let h = w * ph / pw;
-  if(h > FIG_MAX_H){ h = FIG_MAX_H; w = h * pw / ph; }
+  if(h > FIG_MAX_H){
+    h = FIG_MAX_H; w = h * pw / ph;
+    if(w < FIG_MIN_W){                      // alta e estreita: não deixa o texto dela ilegível
+      w = FIG_MIN_W; h = w * ph / pw;
+      if(h > FIG_MAX_H_ESTREITA){ h = FIG_MAX_H_ESTREITA; w = h * pw / ph; }
+    }
+  }
   return {w, h};
 }
 
@@ -785,6 +800,29 @@ function larguraComNiveis(doc, txt, fs){
   return larg;
 }
 
+/* ── justificado de verdade ─────────────────────────────────────────
+   O `align:"justify"` do jsPDF justifica as linhas de um texto de VÁRIAS
+   linhas e nunca a ÚLTIMA delas. Cada linha daqui já chega quebrada e era
+   desenhada sozinha — logo o jsPDF a tratava como "última" e a deixava solta
+   na direita (o PDF trazia `0 Tw`, espaçamento zero). O justificado nunca
+   funcionou, e ninguém percebia porque a margem direita só parece irregular
+   quando se olha o parágrafo inteiro.
+   Aqui a linha vai acompanhada de uma linha vazia (" "): para o jsPDF ela
+   deixa de ser a última e é justificada, com o mesmo código que ele já usa
+   para a fonte embutida. A linha vazia não desenha nada. Se a linha for
+   curta demais para justificar sem abrir buracos (folga acima de
+   JUSTIFICA_MAX por espaço), ela fica alinhada à esquerda, como em qualquer
+   editor de texto. */
+const JUSTIFICA_MAX = 4.5;                // mm de folga por espaço, no máximo (o espaço normal mede ~1,2 mm)
+function textoJustificado(doc, txt, x, y, larg){
+  const limpo = String(txt).replace(/\s+$/, "");
+  const espacos = limpo.split(" ").length - 1;
+  if(espacos < 1){ doc.text(limpo, x, y); return; }
+  const extra = (larg - doc.getTextWidth(limpo)) / espacos;
+  if(!(extra > 0 && extra <= JUSTIFICA_MAX)){ doc.text(limpo, x, y); return; }
+  doc.text(limpo + "\n ", x, y, {align: "justify", maxWidth: larg});
+}
+
 /* desenha uma linha que pode ter expoente e/ou sublinhado; devolve a
    largura usada. O risco do sublinhado é traçado por baixo, na LARGURA
    real do pedaço marcado — não da linha inteira — para não sublinhar o
@@ -796,16 +834,48 @@ function larguraComNiveis(doc, txt, fs){
    ficar em negrito, não o comando inteiro (ver `marcarPalavraDestacada`).
    Sempre restaura `estiloBase` no fim, para o negrito de um pedaço não
    vazar para a linha seguinte, que pode não passar por esta função. */
-function textoComNiveis(doc, txt, x, y, fs, estiloBase){
+function textoComNiveis(doc, txt, x, y, fs, estiloBase, larguraAlvo){
   const base = estiloBase || "normal";
   let dx = 0;
-  pedacosDeNivel(txt).forEach(p => {
+  const pedacos = pedacosDeNivel(txt);
+  /* Justificado: o `align:"justify"` do jsPDF não conhece os pedaços, então
+     a linha com expoente, sublinhado ou negrito ficava solta na direita e o
+     parágrafo parecia desalinhado. Aqui o espaço que falta é repartido entre
+     os espaços da linha. Sem espaço para repartir, ou com folga absurda
+     (linha curta demais), desenha normal. */
+  let extra = 0;
+  if(larguraAlvo){
+    while(pedacos.length && !pedacos[pedacos.length - 1].t.trim()) pedacos.pop();
+    if(pedacos.length) pedacos[pedacos.length - 1].t = pedacos[pedacos.length - 1].t.replace(/\s+$/, "");
+    let natural = 0, espacos = 0;
+    pedacos.forEach(p => {
+      doc.setFont(FONTE_TEXTO, p.negrito ? "bold" : base);
+      doc.setFontSize(p.nivel === 0 ? fs : fs * 0.68);
+      natural += doc.getTextWidth(p.t);
+      espacos += (p.t.match(/ /g) || []).length;
+    });
+    if(espacos > 0){
+      const e = (larguraAlvo - natural) / espacos;
+      if(e > 0 && e <= JUSTIFICA_MAX) extra = e;   // acima disso a linha é curta, não justifica
+    }
+  }
+  pedacos.forEach(p => {
     const antesDx = dx;
     doc.setFont(FONTE_TEXTO, p.negrito ? "bold" : base);
     if(p.nivel === 0){
       doc.setFontSize(fs);
-      doc.text(p.t, x + dx, y);
-      dx += doc.getTextWidth(p.t);
+      if(extra){
+        const palavras = p.t.split(" ");
+        const larguraEspaco = doc.getTextWidth(" ");
+        palavras.forEach((pal, k) => {
+          if(pal) doc.text(pal, x + dx, y);
+          dx += doc.getTextWidth(pal);
+          if(k < palavras.length - 1) dx += larguraEspaco + extra;
+        });
+      }else{
+        doc.text(p.t, x + dx, y);
+        dx += doc.getTextWidth(p.t);
+      }
     }else{
       const menor = fs * 0.68;
       doc.setFontSize(menor);
@@ -1030,10 +1100,13 @@ function desenharLinhasParte(doc, pt, x, y, largCol, de, ate){
         textoComNiveis(doc, ln.t, x + (larg - larguraDaLinha) / 2, yy, pt.fs, pt.estilo);
       }else doc.text(ln.t, x + larg / 2, yy, {align: "center"});
     }else if(temMarcas(ln.t)){
-      /* linha com expoente: desenhada pedaço a pedaço, sem justificar */
-      textoComNiveis(doc, ln.t, x + dxBloco + ln.dx, yy, pt.fs, pt.estilo);
+      /* linha com expoente/sublinhado/negrito: desenhada pedaço a pedaço; no
+         texto corrido e no comando, e fora da última linha do parágrafo, os
+         espaços são repartidos para a linha também ficar justificada */
+      const alvo = (justifica && k < pt.linhas.length - 1) ? larg - ln.dx : 0;
+      textoComNiveis(doc, ln.t, x + dxBloco + ln.dx, yy, pt.fs, pt.estilo, alvo);
     }else if(justifica && k < pt.linhas.length - 1){
-      doc.text(ln.t, x + ln.dx, yy, {align: "justify", maxWidth: larg - ln.dx});
+      textoJustificado(doc, ln.t, x + ln.dx, yy, larg - ln.dx);
     }else{
       doc.text(ln.t, x + dxBloco + ln.dx, yy);
     }
@@ -1296,7 +1369,7 @@ const RODAPE = 7;
 const alturaFaixaCabecalho = cfg => (cfg && cfg.simulado) ? 15 : 13;
 const fundoUtil = doc => doc.internal.pageSize.getHeight() - MARGEM_INF - RODAPE;
 
-function molduraDaPagina(doc, cfg, aluno, pagina, total, topoMancha, topoQuadro){
+function molduraDaPagina(doc, cfg, aluno, pagina, total, topoMancha, topoQuadro, branca){
   const W = doc.internal.pageSize.getWidth();
   const base = fundoUtil(doc);
   const x0 = MARG - 3, x1 = W - MARG + 3;
@@ -1320,7 +1393,7 @@ function molduraDaPagina(doc, cfg, aluno, pagina, total, topoMancha, topoQuadro)
      do estudante ao meio. */
   doc.setLineWidth(0.2);
   const meio = MARG + (W - 2 * MARG - GUT) / 2 + GUT / 2;
-  doc.line(meio, Math.max(y0 + 3, topoMancha - 3), meio, y1 - 3);
+  if(!branca) doc.line(meio, Math.max(y0 + 3, topoMancha - 3), meio, y1 - 3);   // página em branco: só a margem
 
   doc.setFont(FONTE_TEXTO, "normal"); doc.setFontSize(6.5);
   doc.setTextColor(...COR.grey);
@@ -1991,16 +2064,35 @@ function gerarProvas(cfgEntrada, alunos, jsPDFctor){
     escolha = medidas.find(m => m.pgs <= teto) || medidas[medidas.length - 1];
     doc.escadaCorpo = medidas;
   }else{
-    let medidas = CORPOS.map(fs => ({fs, pgs: medir(fs)}));
-    let minimo = Math.min(...medidas.map(m => m.pgs));
+    /* Menos páginas primeiro. Além da letra, o espaçamento entra na conta
+       desde o início: se o modo denso (o mesmo do simulado) salva uma folha
+       com a letra no mesmo tamanho, vale mais do que imprimir uma folha com
+       três linhas. Empate: letra maior, e entre as de mesma letra o
+       espaçamento folgado. */
+    const modos = cfg.denso ? [true] : [false, true];
+    const medirTodos = lista => {
+      const out = [];
+      modos.forEach(d => { DENSO = d; lista.forEach(fs => out.push({fs, denso: d, pgs: medir(fs)})); });
+      DENSO = !!cfg.denso;
+      return out;
+    };
+    const melhorDe = lista => lista.reduce((a, b) =>
+      (b.pgs < a.pgs || (b.pgs === a.pgs && b.fs > a.fs)) ? b : a);
+    let medidas = medirTodos(CORPOS);
+    let melhor = melhorDe(medidas);
     /* Passou de quatro folhas por aluno? Aí sim vale apertar a letra abaixo
        do piso de 10 pt — é menos ruim do que imprimir uma quinta página. */
-    if(minimo > teto){
-      medidas = medidas.concat(
-        CORPOS_APERTO.map(fs => ({fs, pgs: medir(fs)})));
-      minimo = Math.min(...medidas.map(m => m.pgs));
+    if(melhor.pgs > teto){
+      medidas = medidas.concat(medirTodos(CORPOS_APERTO));
+      melhor = melhorDe(medidas);
     }
-    escolha = medidas.find(m => m.pgs === minimo);   // CORPOS vem do maior
+    escolha = melhor;
+    DENSO = melhor.denso;
+    if(melhor.denso && !cfg.denso){
+      const folgado = medidas.filter(m => !m.denso);
+      const deFolgado = folgado.length ? Math.min(...folgado.map(m => m.pgs)) : melhor.pgs;
+      if(melhor.pgs < deFolgado) doc.economizouPagina = {de: deFolgado, para: melhor.pgs};
+    }
   }
   /* ── nivelar por BAIXO: letra, ordem e espaçamento juntos ────────
      Levar todo mundo para o pior caso e tapar a diferença com uma folha
@@ -2110,19 +2202,34 @@ function gerarProvas(cfgEntrada, alunos, jsPDFctor){
   const previsto = alunos.map(aluno => fluir(doc, cfg, aluno, corpo, true));
   doc.paginasSemNivelar = previsto;      // quantas cada um teria sem o nivelamento
   const alvoPag = Math.max.apply(null, [escolha.pgs].concat(previsto));
+  /* ── página em branco para a impressão frente e verso ────────────
+     Folha impressa dos dois lados tem sempre um número PAR de páginas. Prova
+     de 3 páginas ganha uma quarta, em branco e só com a margem (e o nome no
+     pé, para a folha solta se identificar), de modo que o verso da última
+     página nunca fique sem par nem misture com a prova do colega. Uma prova
+     de 1 página não ganha nada. Esta página NÃO entra na conta do limite de
+     páginas (`paginasPorAluno` segue sendo o conteúdo). */
+  const emBranco = (alvoPag >= 3 && alvoPag % 2 === 1) ? 1 : 0;
+  const totalImpresso = alvoPag + emBranco;
   doc.paginasDeCada = alunos.map((aluno, idx) => {
     if(idx) doc.addPage();
-    let pgs = fluir(doc, cfg, aluno, corpo, false, alvoPag);
+    let pgs = fluir(doc, cfg, aluno, corpo, false, totalImpresso);
     while(pgs < alvoPag){
       doc.addPage();
       pgs++;
       /* a folha de rascunho também leva moldura e nome: solta do grampo,
          ela precisa se identificar como as outras */
-      molduraDaPagina(doc, cfg, aluno, pgs, alvoPag, TOPO, TOPO - 4);
+      molduraDaPagina(doc, cfg, aluno, pgs, totalImpresso, TOPO, TOPO - 4);
       paginaDeRascunho(doc);
+    }
+    if(emBranco){
+      doc.addPage();
+      molduraDaPagina(doc, cfg, aluno, totalImpresso, totalImpresso, TOPO, TOPO - 4, true);
     }
     return pgs;
   });
+  doc.paginasEmBranco = emBranco;
+  doc.paginasImpressas = totalImpresso;
   if(doc.paginasDeCada.length){
     const pior = Math.max.apply(null, doc.paginasDeCada);
     doc.paginasPorAluno = pior;

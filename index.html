@@ -855,7 +855,7 @@ const guarda=(()=>{ let mem={},ok=false;
    morre aqui.
 
    TEM DE CASAR com o VERSAO do sw.js. */
-const VERSAO_APP="v121";
+const VERSAO_APP="v122";
 
 const $=s=>document.querySelector(s);
 /* `esc` também resolve as marcas de expoente e índice: nas telas elas
@@ -2998,8 +2998,27 @@ function telaAssistente(box){
       <label>Como você se chama?</label>
       <input id="aProf" placeholder="Natanael Filho" value="${esc(A.prof)}">
       <p class="hint">Esse nome sai impresso no cabeçalho das provas.</p>
-      <button class="btn" id="aSeg" style="margin-top:18px">Continuar</button>`;
+      <button class="btn" id="aSeg" style="margin-top:18px">Continuar</button>
+      ${estadoVazio()?`<div class="rot" style="margin-top:22px">Já usava o app?</div>
+        <p class="hint" style="margin-top:0">Traga de volta tudo o que estava na sua cópia de segurança (turmas, provas, notas, banco de questões…).</p>
+        <button class="btn gho" id="aRest">Restaurar minha cópia de segurança</button>
+        <input type="file" id="aRestArq" accept=".json,application/json" hidden>`:""}`;
     box.innerHTML=h;
+    if($("#aRest")){
+      $("#aRest").onclick=()=>$("#aRestArq").click();
+      $("#aRestArq").onchange=ev=>{
+        const f=ev.target.files[0]; ev.target.value=""; if(!f) return;
+        const rd=new FileReader();
+        rd.onload=async()=>{
+          const txt=String(rd.result); let E2;
+          try{ E2=validarBackup(txt); }catch(e){ alert("Não consegui ler este arquivo: "+e.message); return; }
+          const al=(E2.turmas||[]).reduce((n,t)=>n+((t.alunos||[]).length),0);
+          if(!(_cr=confirma("Restaurar a cópia \""+f.name+"\"?\n\n"+(E2.turmas||[]).length+" turmas, "+al+" estudantes, "+
+            (E2.provas||[]).length+" provas e "+(E2.res||[]).length+" notas."),_cr&&_cr.then?await _cr:_cr)) return;
+          const x=await substituirPorBackup(E2,infoDoBackup(txt));
+          alert("Dados restaurados."+textoExtras(x)); irPara("ini"); };
+        rd.readAsText(f); };
+    }
     $("#aSeg").onclick=()=>{
       A.prof=$("#aProf").value.trim();
       if(!A.prof){ alert("Digite o seu nome para continuar."); return; }
@@ -4890,6 +4909,55 @@ async function montarDiagnostico(){
    navegador), as questões voltariam sem figura. Só a CÓPIA recebe o conteúdo;
    o estado em uso continua leve. */
 let ultimoBackupSemImagem=0;
+/* v122 — o que o professor configurou FORA do estado das provas também vai na cópia, para o app novo (ou o
+   celular novo) voltar igual. Cada campo é opcional: copia antiga não tem, e o que não vem não apaga nada. */
+const VISUAL_CHAVE="dbm_visual_v1";
+function extrasDoApp(){
+  const ex={atalhos:guarda.ler(CHAVE_ATALHOS)||null, visual:guarda.ler(VISUAL_CHAVE)||null, tema:guarda.ler(TEMA_CHAVE)||null, banco:null};
+  try{ ex.banco=Banco.espelho(); }catch(e){}       // null = o banco ainda não tinha sido lido: não entra, e nada é apagado ao restaurar
+  return ex;
+}
+function infoDoBackup(txt){
+  try{ const d=JSON.parse(String(txt).replace(/^\uFEFF/,""));
+    return {professor:String((d&&d.professor)||"").trim(), extras:(d&&d.extras&&typeof d.extras==="object")?d.extras:null};
+  }catch(e){ return {professor:"",extras:null}; }
+}
+/* modo "trocar": a cópia manda. modo "juntar": só preenche o que está faltando aqui. */
+async function aplicarExtrasDoBackup(info,modo){
+  const ex=(info&&info.extras)||{}, trocar=modo==="trocar";
+  const r={nome:false,banco:0,atalhos:false,visual:false,tema:false};
+  if(info&&info.professor&&(trocar||!lerProfessor())){ guarda.esc(NOME_PROF,info.professor); r.nome=true; }
+  const por=(k,v)=>{ if(typeof v==="string"&&v&&(trocar||!guarda.ler(k))){ guarda.esc(k,v); return true; } return false; };
+  r.atalhos=por(CHAVE_ATALHOS,ex.atalhos); r.visual=por(VISUAL_CHAVE,ex.visual); r.tema=por(TEMA_CHAVE,ex.tema);
+  if(Array.isArray(ex.banco)&&ex.banco.length){
+    try{
+      const atuais=await Banco.todas(), ids=new Set(atuais.map(q=>q.id)), chs=new Set(atuais.map(q=>q.chave));
+      const novas=ex.banco.filter(q=>q&&q.id&&!ids.has(q.id)&&!chs.has(q.chave));
+      if(novas.length&&await Banco.gravarTodas(novas)) r.banco=novas.length;
+    }catch(e){ console.warn("não consegui trazer o banco de questões da cópia",e); }
+  }
+  try{ aplicarTema(); Visual.aplicar(); visualAuto(); }catch(e){}
+  return r;
+}
+function textoExtras(x){
+  if(!x) return "";
+  const l=[]; if(x.nome) l.push("seu nome"); if(x.banco) l.push(x.banco+" questão"+(x.banco===1?"":"ões")+" do banco");
+  if(x.atalhos) l.push("os atalhos do Início"); if(x.visual) l.push("a cor e os símbolos"); if(x.tema) l.push("o tema");
+  return l.length?"\n\nTambém voltaram: "+l.join(", ")+".":"";
+}
+/* Troca tudo o que há no aparelho pela cópia (usado em Configurações › Substituir e na tela de boas-vindas). */
+async function substituirPorBackup(E2,info){
+  if(!estadoVazio()) await gravarCopia("antes de substituir");
+  E=E2; if(!E.v) E.v=8; salvar();
+  guarda.esc(SETUP_FEITO,"1");
+  const x=await aplicarExtrasDoBackup(info,"trocar");
+  notaNav={escola:null,turma:null,modo:null,disc:null,per:null,prova:null};
+  if(E.ativa && provaDe(E.ativa)) ativar(E.ativa); else { E.ativa=null; refletirBarra(); }
+  casaNivel="turmas"; casaTurma=null; casaDisc=null; casaProva=null;
+  pintarResultados(); pintarDesempenho(); montarManual();
+  return x;
+}
+
 function textoDoBackup(){
   let semImagem=0;
   const pacote={
@@ -4897,6 +4965,7 @@ function textoDoBackup(){
     versao:E.v||8,
     gerado:new Date().toISOString(),
     professor:lerProfessor(),
+    extras:extrasDoApp(),        // v122: banco de questões, atalhos, cor do app e tema
     dados:E                      // a chave de API fica de fora, de propósito
   };
   const txt=JSON.stringify(pacote,(k,v)=>{
@@ -5100,6 +5169,7 @@ function telaConfig(box){
       let E2;
       try{ E2=validarBackup(String(r.result)); }
       catch(e){ av(`<div class="aviso" style="margin-top:11px">Não consegui ler: ${esc(e.message)}</div>`); return; }
+      const infoB=infoDoBackup(String(r.result));
       const alunos=(E2.turmas||[]).reduce((n,t)=>n+((t.alunos||[]).length),0);
       av(`<div class="diag" style="margin-top:11px"><b>${esc(f.name)}</b>
         Contém ${(E2.turmas||[]).length} turmas, ${alunos} estudantes,
@@ -5109,28 +5179,23 @@ function telaConfig(box){
           <button class="btn gho" id="bkTrocar">Substituir tudo</button></div>
         <p class="hint">“Juntar” mantém o que já está aqui e acrescenta o que falta.
         “Substituir” apaga tudo o que existe neste aparelho.</p></div>`);
-      $("#bkJuntar").onclick=()=>{
+      $("#bkJuntar").onclick=async()=>{
         const antes=resumoDados();
         gravarCopia("antes de juntar");
         juntarBackup(E2); salvar();
+        const x=await aplicarExtrasDoBackup(infoB,"juntar");
         const dep=resumoDados();
         av(`<div class="diag" style="margin-top:11px"><b>Pronto</b>
           Estudantes: ${antes.alunos} → ${dep.alunos} · Provas: ${antes.provas} → ${dep.provas}
-          · Notas: ${antes.notas} → ${dep.notas}</div>`);
+          · Notas: ${antes.notas} → ${dep.notas}${esc(textoExtras(x)).replace(/\n/g,"<br>")}</div>`);
         refletirBarra(); pintarResultados(); pintarDesempenho(); montarManual(); montarBackup(); };
       $("#bkTrocar").onclick=async ()=>{
         const r0=resumoDados();
         if(!(_cr=confirma("Substituir apaga o que está neste aparelho:\n\n"+
           r0.alunos+" estudantes, "+r0.provas+" provas e "+r0.notas+" notas.\n\n"+
           "Tem certeza? Isso não pode ser desfeito."),_cr&&_cr.then?await _cr:_cr)) return;
-        if(!estadoVazio()) await gravarCopia("antes de substituir");
-        E=E2; if(!E.v) E.v=8; salvar();
-        guarda.esc(SETUP_FEITO,"1");
-        notaNav={escola:null,turma:null,modo:null,disc:null,per:null,prova:null};
-        if(E.ativa && provaDe(E.ativa)) ativar(E.ativa); else { E.ativa=null; refletirBarra(); }
-        casaNivel="turmas"; casaTurma=null; casaDisc=null; casaProva=null;
-        pintarResultados(); pintarDesempenho(); montarManual();
-        alert("Dados restaurados."); irPara("casa"); };
+        const x=await substituirPorBackup(E2,infoB);
+        alert("Dados restaurados."+textoExtras(x)); irPara("casa"); };
     };
     r.readAsText(f); };
 
@@ -5811,8 +5876,15 @@ async function gerarPDF(p,t,modo){
         const sobra=doc.preFlight.length>8?`<br>… e mais ${doc.preFlight.length-8}.`:"";
         extra+=`<br><b>Conferência da diagramação:</b><ul style="margin:4px 0 0 18px">${lista}</ul>${sobra}`;
       }
-      const porAluno=doc.paginasPorAluno||
+      const porAluno=doc.paginasImpressas||doc.paginasPorAluno||
         (doc.getNumberOfPages()/Math.max(1,t.alunos.length)).toFixed(0);
+      if(doc.economizouPagina)
+        extra+=`<br>O espaçamento foi apertado um pouco, com a letra no mesmo tamanho: a prova
+          coube em ${doc.economizouPagina.para} página${doc.economizouPagina.para===1?"":"s"}
+          em vez de ${doc.economizouPagina.de}.`;
+      if(doc.paginasEmBranco)
+        extra+=`<br>Cada prova ganhou uma última página em branco, só com a margem, para a
+          impressão frente e verso sair certa (o conteúdo ocupa ${doc.paginasPorAluno} páginas).`;
       if(ehCaderno(p)){
         const sm=simuladoDe(p.simulado);
         if(sm){ sm.geradoEm=Date.now(); salvar(); }
@@ -7171,7 +7243,7 @@ function telaSimulado(box){
       const doc=gerarProvas(cfgDoCaderno(sm,pr,t),[ (t.alunos||[])[0] ], window.jspdf.jsPDF);
       const el=$("#smPag"), av=$("#smAjuste");
       const corpo=doc.corpoUsado?String(doc.corpoUsado).replace(".",",")+" pt":"";
-      if(el) el.textContent=(doc.paginasPorAluno||"?")+(corpo?" · corpo "+corpo:"");
+      if(el) el.textContent=(doc.paginasPorAluno||"?")+(doc.paginasEmBranco?" (+1 em branco)":"")+(corpo?" · corpo "+corpo:"");
       const pf=(doc.preFlight||[]).slice(0,5);
       const blocoPF=pf.length?`<div class="aviso" style="margin-top:10px">
           <b>Conferência da diagramação</b>
@@ -12890,7 +12962,7 @@ if(E.ativa && provaDe(E.ativa)) ativar(E.ativa); else refletirBarra();
 if(E.turmas.length) guarda.esc(SETUP_FEITO,"1");
 if(precisaAssistente()) casaNivel="assistente";
 montarCasa(); pintarResultados(); pintarDesempenho(); montarManual(); pintarSeletores();
-aplicarTema(); visualAuto(); instalarAvisosProprios();
+aplicarTema(); visualAuto(); try{ Banco.todas(); }catch(e){} instalarAvisosProprios();
 if(precisaAssistente()) irPara("casa"); else montarInicio();
 pedirArmazenamentoPersistente();
 verificarCopiasNoBoot();
